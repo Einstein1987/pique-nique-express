@@ -396,7 +396,7 @@ const TB=[],TL=[];function thumb(i){if(!TB[i]){const c=mk(320,180),x=c.getContex
 function opts(){$("bSon").textContent="Son : "+(save.son?"oui":"non");$("bSon").setAttribute("aria-pressed",save.son);$("bTps").textContent="Temps doublé : "+(save.long?"oui":"non");$("bTps").setAttribute("aria-pressed",save.long)}
 $("bSon").onclick=()=>{save.son=!save.son;audio();mus=lvl;opts();store()};$("bTps").onclick=()=>{save.long=!save.long;opts();store()};
 /* Histoire de départ : texte à modifier ici */
-const HISTOIRE="<p>Tous les membres de la famille sont déjà au pique-nique dans le parc. Problème : elle a oublié tous les plats à la maison !</p><p><b>Elle compte sur toi.</b> Réponds aux questions, saute sur ton skate et rapporte-lui le plus d'aliments possible.</p>";
+const HISTOIRE="<p>Tous les membres de la famille sont déjà au pique-nique dans le parc. Problème : ils ont oublié tous les plats à la maison !</p><p><b>Ils comptent sur toi.</b> Réponds aux questions, saute sur ton skate et rapporte-lui le plus d'aliments possible.</p>";
 function histoire(){mode="info";aim();panel("Ils comptent sur toi !",'<canvas class="pn" width="960" height="400"></canvas>'+HISTOIRE,[["Choisir mon skateur",skateur]]);nappe()}
 function skateur(){mode="info";aim();const m={...MOI,...save.me};
  const pal=(k,l)=>`<fieldset role="radiogroup" aria-label="${l}"><legend>${l}</legend>${LOOK[k].map((c,i)=>`<button role="radio" data-k="${k}" data-v="${i}" aria-label="${c[2]}" title="${c[2]}" style="background:${c[0]}"></button>`).join("")}</fieldset>`;
