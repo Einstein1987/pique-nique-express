@@ -396,7 +396,7 @@ function opts(){$("bSon").textContent="Son : "+(save.son?"oui":"non");$("bSon").
 $("bSon").onclick=()=>{save.son=!save.son;audio();mus=lvl;opts();store()};$("bTps").onclick=()=>{save.long=!save.long;opts();store()};
 /* Histoire de départ : texte à modifier ici */
 const HISTOIRE="<p>Tous les membres de la famille sont déjà au pique-nique dans le parc. Problème : ils ont oublié tous les plats à la maison !</p><p><b>Ils comptent sur toi.</b> Réponds aux questions, saute sur ton skate et rapporte-leur le plus d'aliments possible.</p>";
-function histoire(){mode="info";aim();panel("Ils comptent sur toi !",'<canvas class="pn" width="960" height="400"></canvas>'+HISTOIRE,[["Choisir mon skateur",skateur]]);nappe()}
+function histoire(){mode="info";aim();panel("La famille a besoin de toi !",'<canvas class="pn" width="960" height="400"></canvas>'+HISTOIRE,[["Choisir mon skateur",skateur]]);nappe()}
 function skateur(){mode="info";aim();const m={...MOI,...save.me};
  const pal=(k,l)=>`<fieldset role="radiogroup" aria-label="${l}"><legend>${l}</legend>${LOOK[k].map((c,i)=>`<button role="radio" data-k="${k}" data-v="${i}" aria-label="${c[2]}" title="${c[2]}" style="background:${c[0]}"></button>`).join("")}</fieldset>`;
  panel("Choisis ton skateur",`<div id="me"><canvas id="pv" width="440" height="520"></canvas><div><fieldset role="radiogroup" aria-label="Personnage"><legend>Personnage</legend><button class="w" role="radio" data-k="fille" data-v="1">Fille</button><button class="w" role="radio" data-k="fille" data-v="0">Garçon</button></fieldset>${pal("peau","Couleur de peau")}${pal("casque","Casque")}${pal("haut","Tee-shirt")}</div></div>`,[["C'est moi !",()=>{save.me=m;store();TB.length=0;audio();menu()}]]);
