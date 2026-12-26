@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Pique-nique Express</title>
-<meta name="claude:search" content="Jeu éducatif de physique-chimie pour la 5e : un quiz chronométré puis une course à skate en 3 couloirs, vue de dos. L'élève crée son skateur, puis ramasse les plats du pique-nique de la famille Fourchette en évitant les obstacles. Six niveaux illustrés, dont un bonus. Runner vers l'avant et quiz sur les mélanges, l'eau, les changements d'état, la masse volumique et la dissolution.">
+<meta name="claude:search" content="Jeu éducatif de physique-chimie pour la 5e : un quiz chronométré puis une course à skate en 3 couloirs, vue de dos. L'élève crée son skateur, puis ramasse les plats du pique-nique de la famille Simpson en évitant les obstacles. Six niveaux illustrés, dont un bonus. Runner vers l'avant et quiz sur les mélanges, l'eau, les changements d'état, la masse volumique et la dissolution.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Jeu de révision de physique-chimie en 5e : un quiz, puis une course à skate pour rapporter les plats du pique-nique.">
 <meta name="theme-color" content="#22183f">
@@ -396,15 +396,15 @@ const TB=[],TL=[];function thumb(i){if(!TB[i]){const c=mk(320,180),x=c.getContex
 function opts(){$("bSon").textContent="Son : "+(save.son?"oui":"non");$("bSon").setAttribute("aria-pressed",save.son);$("bTps").textContent="Temps doublé : "+(save.long?"oui":"non");$("bTps").setAttribute("aria-pressed",save.long)}
 $("bSon").onclick=()=>{save.son=!save.son;audio();mus=lvl;opts();store()};$("bTps").onclick=()=>{save.long=!save.long;opts();store()};
 /* Histoire de départ : texte à modifier ici */
-const HISTOIRE="<p>La famille Fourchette part en pique-nique au parc. Problème : elle a oublié tous les plats à la maison !</p><p><b>Elle compte sur toi.</b> Réponds aux questions, saute sur ton skate et rapporte-lui le plus d'aliments possible.</p>";
-function histoire(){mode="info";aim();panel("La famille Fourchette a besoin de toi !",'<canvas class="pn" width="960" height="400"></canvas>'+HISTOIRE,[["Choisir mon skateur",skateur]]);nappe()}
+const HISTOIRE="<p>La famille Simpson part en pique-nique au parc. Problème : elle a oublié tous les plats à la maison !</p><p><b>Elle compte sur toi.</b> Réponds aux questions, saute sur ton skate et rapporte-lui le plus d'aliments possible.</p>";
+function histoire(){mode="info";aim();panel("La famille Simpson a besoin de toi !",'<canvas class="pn" width="960" height="400"></canvas>'+HISTOIRE,[["Choisir mon skateur",skateur]]);nappe()}
 function skateur(){mode="info";aim();const m={...MOI,...save.me};
  const pal=(k,l)=>`<fieldset role="radiogroup" aria-label="${l}"><legend>${l}</legend>${LOOK[k].map((c,i)=>`<button role="radio" data-k="${k}" data-v="${i}" aria-label="${c[2]}" title="${c[2]}" style="background:${c[0]}"></button>`).join("")}</fieldset>`;
  panel("Choisis ton skateur",`<div id="me"><canvas id="pv" width="440" height="520"></canvas><div><fieldset role="radiogroup" aria-label="Personnage"><legend>Personnage</legend><button class="w" role="radio" data-k="fille" data-v="1">Fille</button><button class="w" role="radio" data-k="fille" data-v="0">Garçon</button></fieldset>${pal("peau","Couleur de peau")}${pal("casque","Casque")}${pal("haut","Tee-shirt")}</div></div>`,[["C'est moi !",()=>{save.me=m;store();TB.length=0;audio();menu()}]]);
  const bs=[...$("me").querySelectorAll("button")],maj=()=>{bs.forEach(b=>b.setAttribute("aria-checked",m[b.dataset.k]==b.dataset.v));apercu=m;peins()};bs.forEach(b=>b.onclick=()=>{m[b.dataset.k]=+b.dataset.v;maj()});maj()}
 let apercu=MOI;function peins(){const p=$("pv");if(!p)return;const c=p.getContext("2d"),g=c.createLinearGradient(0,0,0,520);g.addColorStop(0,"#7bcbef");g.addColorStop(.62,"#ebf7fb");g.addColorStop(.63,"#b4d865");g.addColorStop(1,"#8cc44e");c.fillStyle=g;c.fillRect(0,0,440,520);chene(c,64,350,1.5);chene(c,384,344,1.2);poly(c,[[190,328],[250,328],[400,520],[40,520]],"#edca95");c.fillStyle="#22183f44";c.beginPath();c.ellipse(220,462,110,18,0,0,TAU);c.fill();c.save();c.translate(220,464);c.scale(3.5,3.5);lino(c,{t:calm?0:time,me:apercu,fill:4,foods:MENU[5]});c.restore()}
 $("bMe").onclick=skateur;
-$("bPan").onclick=()=>{mode="info";aim();const n=save.done.slice(0,5).filter(Boolean).length;panel(n==5?"Le grand pique-nique est prêt !":"Mon panier",`<canvas class="pn" width="960" height="400"></canvas><p>${n==5?"La famille Fourchette peut passer à table. Merci !":`Tu as rapporté ${n} plat${n>1?"s":""} sur 5. Termine chaque niveau pour remplir la nappe.`}</p>`,[["Menu",menu]]);nappe()};
+$("bPan").onclick=()=>{mode="info";aim();const n=save.done.slice(0,5).filter(Boolean).length;panel(n==5?"Le grand pique-nique est prêt !":"Mon panier",`<canvas class="pn" width="960" height="400"></canvas><p>${n==5?"La famille Simpson peut passer à table. Merci !":`Tu as rapporté ${n} plat${n>1?"s":""} sur 5. Termine chaque niveau pour remplir la nappe.`}</p>`,[["Menu",menu]]);nappe()};
 function nappe(){const c=document.querySelector(".pn");c&&picnic(c.getContext("2d"),960,400,save.done)}
 
 /* ===== Quiz ===== */
@@ -457,7 +457,7 @@ function step1(d){time+=d;const u=Math.min(1,d*6);V.HY+=(VT.HY-V.HY)*u;V.camH+=(
  obs=obs.filter(o=>o.z-dist>-3.2);dps=dps.filter(q=>!q.t&&q.z-dist>-3);shake=Math.max(0,shake-d*30);part(d);hud()}
 function part(d){for(const p of fx){p.x+=p.vx*d;p.y+=p.vy*d;if(!p.txt)p.vy+=300*d;p.l-=d}fx=fx.filter(p=>p.l>0)}
 function finish(){mode="info";aim();const m=Math.floor(dist-d0),tot=Q.pts+got,rec=tot>save.best[lvl]||!save.done[lvl],was=all();save.done[lvl]=1;save.best[lvl]=Math.max(save.best[lvl],tot);store();const now=all()&&!was;
- const h=`<canvas class="pn" width="960" height="400"></canvas><div class="sum">${lvl<5?`<div><span>Quiz</span><span>${Q.pts} ${DROP}</span></div>`:""}<div><span>Course, ${m} m</span><span>${got} ${DROP}</span></div><div><span>${rec?"Nouveau record":"Score du niveau"}</span><span>${tot} ${DROP}</span></div></div>`+(now?"<p><b>La famille Fourchette peut passer à table. Le niveau bonus est ouvert !</b></p>":"");
+ const h=`<canvas class="pn" width="960" height="400"></canvas><div class="sum">${lvl<5?`<div><span>Quiz</span><span>${Q.pts} ${DROP}</span></div>`:""}<div><span>Course, ${m} m</span><span>${got} ${DROP}</span></div><div><span>${rec?"Nouveau record":"Score du niveau"}</span><span>${tot} ${DROP}</span></div></div>`+(now?"<p><b>La famille Simpson peut passer à table. Le niveau bonus est ouvert !</b></p>":"");
  const L=lvl;resetRun();panel(now?"Le grand pique-nique est prêt !":rec?"Bien joué !":"Bien glissé !",h,[["Menu",menu],[L==5?"Rejouer":"Rejouer le niveau",()=>start(L)]]);nappe()}
 function pause(v){if(mode!="run"||over)return;paused=v;$("bP").textContent=v?"Reprendre":"Pause"}
 $("bP").onclick=e=>{pause(!paused);e.currentTarget.blur()};
