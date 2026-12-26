@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Pique-nique Express</title>
+<meta name="claude:search" content="Jeu éducatif de physique-chimie pour la 5e : un quiz chronométré puis une course à skate en 3 couloirs, vue de dos. L'élève crée son skateur, puis ramasse les plats du pique-nique de la famille Fourchette en évitant les obstacles. Six niveaux illustrés, dont un bonus. Runner vers l'avant et quiz sur les mélanges, l'eau, les changements d'état, la masse volumique et la dissolution.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Jeu de révision de physique-chimie en 5e : un quiz, puis une course à skate pour rapporter les plats du pique-nique.">
+<meta name="theme-color" content="#22183f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<style>
+@font-face{font-family:"Lilita One";src:url(polices/lilita-one.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;font-weight:300 900;src:url(polices/figtree.woff2) format("woff2");font-display:swap}
+</style>
+<style>
+:root{color-scheme:light;--ink:#22183f;--paper:#fff;--soft:#efeaf9;--hot:#ff5a4e;--ok:#0b8f6a;--no:#cf2b45;--drop:#1ea7e8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#22183f;color:var(--ink);font:500 17px/1.45 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{display:block}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+h1,h2,.big{font-family:"Lilita One",Figtree,system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:800 17px/1.25 Figtree,system-ui,sans-serif;color:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+.go{background:var(--hot);color:#fff;border-radius:16px;padding:13px 26px;box-shadow:0 5px 0 #b8322b}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #b8322b}
+.alt{background:var(--soft);border-radius:16px;padding:13px 22px}
+.view{position:fixed;inset:0;overflow:auto;display:none;padding:16px}
+.view.on{display:flex}
+.card{background:var(--paper);border-radius:26px;padding:clamp(16px,3vw,30px);width:min(780px,100%);margin:auto;box-shadow:0 10px 0 #22183f40}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.gd{display:inline-block;width:.82em;height:1em;vertical-align:-.12em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="cv" aria-label="Piste de skate"></canvas>
+
+<style>
+#menu{flex-direction:column;justify-content:space-between;gap:16px;padding:clamp(12px,2.6vw,30px)}
+#menu header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+#menu h1,#menu h2{font-size:clamp(35px,6.4vw,68px);color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill}
+#menu h2{font-size:clamp(22px,3.4vw,36px);color:#ffd9d2;margin-top:4px}
+#menu header p{margin:8px 0 0;background:var(--ink);color:#fff;border-radius:12px;padding:5px 12px;width:fit-content;font-weight:700;font-size:16px}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opts button{background:var(--ink);color:#fff;border-radius:14px;padding:8px 14px;font-size:15px}
+#lv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+#lv button{background:var(--paper);border-radius:18px;padding:0;overflow:hidden;text-align:left;box-shadow:0 6px 0 var(--ink);display:flex;flex-direction:column;border:3px solid var(--ink)}
+#lv button:hover:not([disabled]){transform:translateY(-4px)}
+#lv button[disabled]{cursor:not-allowed}#lv button[disabled] canvas{filter:grayscale(1) opacity(.5)}
+#lv canvas{width:100%;aspect-ratio:16/9}
+#lv span{padding:8px 10px 10px;display:block;font-size:15px;line-height:1.2}
+#lv b{display:block;font-size:16px}#lv i{font-style:normal;font-weight:700;color:#5c5378;display:block;margin-top:4px;font-size:14px}
+@media(max-width:900px){#lv{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){#lv{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(max-height:480px) and (min-width:560px){#lv{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#menu h1{font-size:32px}#menu h2{font-size:20px}#lv span{padding:5px 7px;font-size:13px}#lv b{font-size:14px}#lv i{font-size:13px}}
+</style>
+<section class="view on" id="menu">
+ <header><div><h1>Pique-nique Express</h1><h2>Quiz and skate</h2><p>Score total : <span id="tot">0</span> points</p></div>
+ <div class="opts"><button id="bMe">Mon skateur</button><button id="bPan">Mon panier</button><button id="bSon" aria-pressed="true">Son : oui</button><button id="bTps" aria-pressed="false">Temps doublé : non</button></div></header>
+ <div id="lv"></div>
+</section>
+
+<style>
+#quiz .top{justify-content:space-between;font-weight:800}
+#bar{height:14px;background:var(--soft);border-radius:9px;overflow:hidden;margin:12px 0 16px}
+#bar div{height:100%;background:var(--drop);border-radius:9px;transform-origin:left}
+#q{font-size:clamp(21px,3.2vw,30px);min-height:2.1em}
+#ans{display:grid;gap:10px;margin-top:14px}
+#ans button{background:var(--soft);border-radius:16px;padding:13px 16px;text-align:left;border:3px solid transparent;font-weight:700}
+#ans button:hover:not([disabled]){border-color:var(--ink)}
+#ans button.ok{background:#c9f5e4;border-color:var(--ok)}#ans button.no{background:#ffdbe0;border-color:var(--no)}
+#ans button[disabled]{cursor:default;color:inherit}
+#fb{margin-top:14px;justify-content:space-between;display:none}#fb p{margin:0;flex:1 1 260px}
+#fb.on{display:flex}#fb b{display:block;font-size:19px}
+@media(max-height:480px) and (min-width:560px){#ans{grid-template-columns:repeat(3,minmax(0,1fr))}#ans button{font-size:15px;padding:9px 11px}#q{font-size:20px;min-height:0}#bar{margin:8px 0;height:10px}}
+</style>
+<section class="view" id="quiz"><div class="card">
+ <div class="row top"><span id="qn"></span><span id="qs"></span></div>
+ <div id="bar"><div></div></div>
+ <h2 id="q"></h2><div id="ans"></div>
+ <div class="row" id="fb" aria-live="polite"><p id="fbt"></p><button class="go" id="next">Suivant</button></div>
+</div></section>
+
+<style>
+#info h2{font-size:clamp(30px,5vw,46px)}#info .txt{margin:12px 0 18px}
+#info ul{margin:8px 0;padding-left:20px}#info li{margin:6px 0}
+#me{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:18px;align-items:center}
+#pv{width:100%;border-radius:20px}
+#me fieldset{border:0;padding:0;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:8px}#me legend{font-weight:800;padding:0;margin-bottom:5px}
+#me fieldset button{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #cfc8e2}
+#me fieldset .w{width:auto;border-radius:14px;padding:6px 18px;background:var(--soft)}
+#me button[aria-checked=true]{box-shadow:0 0 0 4px var(--ink)}
+@media(max-width:560px){#me{grid-template-columns:minmax(0,1fr);gap:10px}#pv{width:150px;margin:auto}}
+.pn{width:100%;border-radius:18px;margin-bottom:4px}
+.sum{display:grid;gap:8px;margin:12px 0}.sum div{display:flex;justify-content:space-between;background:var(--soft);border-radius:14px;padding:10px 16px;font-weight:700}
+.sum div:last-child{background:var(--ink);color:#fff;font-size:22px}
+</style>
+<section class="view" id="info"><div class="card"><h2 id="it"></h2><div class="txt" id="ib"></div><div class="row" id="ia"></div></div></section>
+
+<style>
+#hud{position:fixed;inset:0 0 auto;padding:12px 14px;display:none;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#hud.on{display:flex}
+#hud>div{background:var(--ink);color:#fff;border-radius:16px;padding:6px 16px;font-size:26px;display:flex;gap:16px}
+#hud button{pointer-events:auto;background:var(--ink);color:#fff;border-radius:16px;padding:8px 18px}
+</style>
+<div id="hud"><div class="big"><span id="hs"></span><span id="hd"></span></div><button id="bP">Pause</button></div>
+
+<script>
+/* ======================================================================
+   QUESTIONS : à modifier ici.
+   Une ligne = ["question", "bonne réponse", "mauvaise", "mauvaise", "phrase à retenir"]
+   L'ordre des réponses est mélangé par le jeu. 8 questions sont tirées au sort.
+   ====================================================================== */
+const NIVEAUX=[
+{titre:"Le départ",sous:"Les mélanges",q:[
+["Qu'est-ce qu'un mélange homogène ?","Un mélange dont les constituants ne sont pas visibles à l'œil nu","Un mélange dont les constituants sont visibles à l'œil nu","Un liquide qui contient un seul et unique constituant","Mélange homogène : on ne voit pas les constituants à l'œil nu."],
+["Qu'est-ce qu'un mélange hétérogène ?","Un mélange dont les constituants sont visibles à l'œil nu","Un mélange dont les constituants ne sont pas visibles à l'œil nu","Un mélange qui contient toujours de l'eau et du sable","Mélange hétérogène : on voit les constituants à l'œil nu."],
+["À quoi sert la décantation ?","À séparer les éléments les plus lourds d'un mélange hétérogène","À séparer les constituants d'un mélange homogène","À faire disparaître l'eau d'un mélange hétérogène","Pendant la décantation, les éléments les plus lourds se déposent au fond."],
+["À quoi sert la filtration ?","À séparer les particules solides d'un liquide","À séparer deux liquides bien mélangés","À transformer un liquide en gaz","Le filtre retient les particules solides et laisse passer le liquide."],
+["Comment appelle-t-on le liquide obtenu après filtration ?","Le filtrat","Le filtre","Le distillat","Le liquide obtenu après filtration s'appelle le filtrat."],
+["Quelle est la propriété du filtrat ?","C'est un mélange homogène","C'est un mélange hétérogène","C'est toujours de l'eau pure","Le filtrat est homogène : il ne contient plus de particules solides."],
+["Dans quel ordre réalise-t-on ces deux étapes sur une eau boueuse ?","La décantation, puis la filtration","La filtration, puis la décantation","La filtration, puis une autre filtration","On laisse d'abord décanter, puis on filtre."],
+["L'eau boueuse est un mélange…","hétérogène","homogène","impossible à séparer","On voit la terre dans l'eau : le mélange est hétérogène."],
+["L'eau mélangée à du sirop de menthe est un mélange…","homogène","hétérogène","à filtrer pour récupérer le sirop","On ne distingue plus l'eau du sirop : le mélange est homogène."],
+["Que contient encore l'eau boueuse juste après la décantation ?","De fines particules solides","Uniquement de l'eau pure","Tous les gros cailloux en suspension","La décantation enlève les éléments les plus lourds. La filtration retire les autres."]]},
+{titre:"L'entrée",sous:"L'eau, solidification et fusion",q:[
+["Quelle poudre utilise-t-on pour mettre en évidence l'eau ?","Le sulfate de cuivre anhydre","Le chlorure de sodium","Le carbonate de calcium","Le sulfate de cuivre anhydre sert à détecter l'eau."],
+["De quelle couleur est le sulfate de cuivre anhydre ?","Blanc","Bleu","Vert","Le sulfate de cuivre anhydre est une poudre blanche."],
+["Que fait le sulfate de cuivre anhydre en présence d'eau ?","Il devient bleu","Il reste blanc","Il devient rouge","En présence d'eau, il passe du blanc au bleu."],
+["Comment teste-t-on la présence d'eau dans un solide ?","On place un peu de sulfate de cuivre anhydre sur le solide","On verse beaucoup d'eau de chaux sur le solide","On place le solide sur une balance mise à zéro","Pour un solide, on dépose la poudre dessus avec une spatule."],
+["Comment teste-t-on la présence d'eau dans un liquide ?","On verse quelques gouttes du liquide sur du sulfate de cuivre anhydre","On verse tout le liquide dans une éprouvette graduée","On fait passer le liquide dans un papier filtre","Pour un liquide, on verse quelques gouttes sur la poudre dans une coupelle."],
+["Quel aliment ne contient pas d'eau ?","L'huile","La tomate","Le poulet","Les matières grasses, comme l'huile, ne contiennent pas d'eau."],
+["Quel aliment contient de l'eau ?","La pomme","L'huile d'olive","L'huile de tournesol","Les boissons, les fruits, les légumes et les viandes contiennent de l'eau."],
+["Quand deux liquides sont-ils miscibles ?","Quand ils forment un mélange homogène après agitation","Quand ils forment deux couches après agitation","Quand ils ont tous les deux la même couleur","Deux liquides miscibles forment un mélange homogène après agitation."],
+["L'eau et l'huile sont-elles miscibles ?","Non, elles se séparent","Oui, elles se mélangent","Oui, si on agite longtemps","L'eau et l'huile ne sont pas miscibles."],
+["Comment appelle-t-on le passage de l'état liquide à l'état solide ?","La solidification","La fusion","La vaporisation","Liquide vers solide : c'est la solidification."],
+["Comment appelle-t-on le passage de l'état solide à l'état liquide ?","La fusion","La solidification","La liquéfaction","Solide vers liquide : c'est la fusion."],
+["À quelle température l'eau pure se solidifie-t-elle ?","0 °C","10 °C","100 °C","La solidification et la fusion de l'eau se font à 0 °C."],
+["Qu'est-ce qu'un palier de température sur une courbe ?","Une ligne horizontale : la température est constante","Une ligne qui monte : la température augmente","Une ligne qui descend : la température diminue","Palier = ligne horizontale = température constante."],
+["Pendant le palier à 0 °C, on observe…","du liquide et du solide ensemble","seulement du solide","seulement du liquide","Pendant le palier, le liquide et le solide coexistent."]]},
+{titre:"Le plat",sous:"Vaporisation et distillation",q:[
+["Comment appelle-t-on le passage de l'état liquide à l'état gazeux ?","La vaporisation","La liquéfaction","La fusion","Liquide vers gaz : c'est la vaporisation."],
+["Comment appelle-t-on le passage de l'état gazeux à l'état liquide ?","La liquéfaction","La vaporisation","La solidification","Gaz vers liquide : c'est la liquéfaction."],
+["À quelle température se trouve le palier de vaporisation de l'eau ?","100 °C","0 °C","50 °C","Le palier de vaporisation de l'eau est à 100 °C."],
+["Pendant ce changement d'état, la température de l'eau pure…","reste constante","augmente","diminue","Pendant le changement d'état, la température est constante."],
+["Pendant le palier à 100 °C, on observe…","du liquide et de la vapeur ensemble","seulement du liquide","de la glace et de la vapeur ensemble","Pendant le palier, le liquide et la vapeur coexistent."],
+["À quoi sert la distillation ?","À séparer certains constituants d'un mélange homogène","À séparer les gros cailloux d'un mélange hétérogène","À mesurer le volume d'un mélange homogène","La distillation sépare des constituants d'un mélange homogène."],
+["Que se passe-t-il dans le ballon pendant une distillation ?","L'eau bout et se transforme en vapeur","La vapeur refroidit et devient liquide","L'eau gèle et se transforme en glace","Dans le ballon, on chauffe : c'est la vaporisation."],
+["Que se passe-t-il dans le réfrigérant pendant une distillation ?","La vapeur refroidit et redevient liquide","L'eau bout et se transforme en vapeur","Les particules solides sont filtrées","Dans le réfrigérant, on refroidit : c'est la liquéfaction."],
+["Quel changement d'état a lieu dans le ballon ?","La vaporisation","La liquéfaction","La solidification","Dans le ballon, le liquide devient gaz : vaporisation."],
+["Quel changement d'état a lieu dans le réfrigérant ?","La liquéfaction","La vaporisation","La fusion","Dans le réfrigérant, le gaz devient liquide : liquéfaction."],
+["Que montre la courbe quand l'eau pure change d'état ?","Un palier de température","Une montée rapide de température","Une chute de température","La courbe présente un palier : une ligne horizontale."]]},
+{titre:"Les desserts",sous:"Masse, volume et gaz dissous",q:[
+["Qu'est-ce que la masse d'un objet ?","La quantité de matière qu'il contient","L'espace qu'il occupe","La place qu'il prend dans un sac","La masse correspond à la quantité de matière."],
+["Avec quoi mesure-t-on une masse ?","Une balance","Une éprouvette graduée","Un thermomètre","On utilise une balance, mise à zéro avant la mesure."],
+["Quelle est l'unité de la masse dans le système international ?","Le kilogramme (kg)","Le litre (L)","Le mètre cube (m³)","L'unité de la masse est le kilogramme (kg)."],
+["Qu'est-ce que le volume d'un objet ?","L'espace qu'il occupe","La quantité de matière qu'il contient","La température qu'il atteint","Le volume est l'espace occupé par l'objet."],
+["Avec quoi mesure-t-on le volume d'un liquide ?","Une éprouvette graduée","Une balance","Un papier filtre","On utilise une éprouvette graduée."],
+["Quelle est l'unité du volume dans le système international ?","Le mètre cube (m³)","Le kilogramme (kg)","Le gramme par litre (g/L)","L'unité du volume est le mètre cube (m³)."],
+["1 L est égal à…","1 dm³","1 cm³","1 m³","1 L = 1 dm³."],
+["1 m³ est égal à…","1000 L","100 L","10 L","1 m³ = 1000 L."],
+["1 mL est égal à…","1 cm³","1 dm³","1 m³","1 mL = 1 cm³."],
+["Comment calcule-t-on la masse volumique ?","On divise la masse par le volume","On multiplie la masse par le volume","On divise le volume par la masse","ρ = m ÷ V : la masse divisée par le volume."],
+["Quelle est l'unité de la masse volumique dans le système international ?","Le kilogramme par mètre cube (kg/m³)","Le mètre cube par kilogramme (m³/kg)","Le kilogramme (kg)","La masse volumique s'exprime en kg/m³."],
+["Quelle est la masse volumique de l'eau ?","Environ 1 kg/L","Environ 10 kg/L","Environ 100 kg/L","1 L d'eau a une masse d'environ 1 kg."],
+["Quand une substance flotte-t-elle sur l'eau ?","Quand sa masse volumique est inférieure à celle de l'eau","Quand sa masse volumique est supérieure à celle de l'eau","Quand sa température est supérieure à celle de l'eau","Elle flotte si sa masse volumique est inférieure à celle de l'eau."],
+["Quel gaz est dissous dans les boissons gazeuses ?","Le dioxyde de carbone","Le dioxygène","Le diazote","Le gaz des boissons gazeuses est le dioxyde de carbone."],
+["Comment récupère-t-on le gaz d'une boisson gazeuse ?","Par déplacement d'eau","Par filtration","Par décantation","On utilise la méthode du déplacement d'eau."],
+["Que devient l'eau de chaux en présence de dioxyde de carbone ?","Elle devient trouble (blanche)","Elle devient bleue","Elle reste transparente","Le dioxyde de carbone trouble l'eau de chaux."],
+["Au repos, sans bulles visibles, une boisson gazeuse est…","un mélange homogène","un mélange hétérogène","un corps pur","Sans bulles visibles : homogène. Avec des bulles : hétérogène."],
+["Peut-on dissoudre du dioxygène dans l'eau ?","Oui","Non, seulement du dioxyde de carbone","Non, aucun gaz ne se dissout","D'autres gaz, comme le dioxygène, peuvent se dissoudre dans l'eau."]]},
+{titre:"Le retour à la maison",sous:"Dissolution et solubilité",q:[
+["Qu'est-ce qu'un soluté ?","La substance que l'on dissout","Le liquide dans lequel on dissout","Le mélange obtenu à la fin","Le soluté est la substance que l'on dissout."],
+["Qu'est-ce qu'un solvant ?","Le liquide dans lequel on dissout un soluté","La substance solide que l'on dissout","Le dépôt qui reste au fond du verre","Le solvant est le liquide qui dissout le soluté."],
+["Qu'est-ce qu'une solution ?","Un soluté dissous dans un solvant","Un solvant sans aucun soluté","Un soluté posé à côté d'un solvant","Solution = soluté dissous dans un solvant."],
+["On dissout du sucre dans l'eau. Quel est le soluté ?","Le sucre","L'eau","L'eau sucrée","Le sucre est dissous : c'est le soluté."],
+["On dissout du sel dans l'eau. Quel est le solvant ?","L'eau","Le sel","L'eau salée","L'eau dissout le sel : c'est le solvant."],
+["Que devient la masse totale pendant une dissolution ?","Elle ne change pas","Elle augmente","Elle diminue","Il y a conservation de la masse totale."],
+["On dissout 10 g de sel dans 100 g d'eau. Quelle est la masse de la solution ?","110 g","100 g","90 g","Masse de solution = masse de solvant + masse de soluté : 100 + 10 = 110 g."],
+["Que font les molécules de soluté pendant une dissolution ?","Elles sont toujours là","Elles disparaissent","Elles se transforment en eau","Les molécules de soluté ne disparaissent pas."],
+["Quand une solution est-elle saturée ?","Quand le soluté ajouté ne se dissout plus","Quand tout le soluté est bien dissous","Quand il ne reste plus de solvant","Solution saturée : le soluté ajouté ne se dissout plus."],
+["Qu'est-ce que la solubilité d'un soluté ?","La quantité maximale que l'on peut dissoudre","La quantité minimale que l'on peut dissoudre","Le temps nécessaire pour le dissoudre","La solubilité est la quantité maximale de soluté que l'on peut dissoudre."],
+["Quelle est l'unité de la solubilité ?","Le gramme par litre (g/L)","Le litre par gramme (L/g)","Le gramme (g)","La solubilité s'exprime en g/L."]]},
+{titre:"La grande glisse",sous:"Bonus, sans quiz",q:[]}];
+
+/* Réglages du jeu */
+const REGLAGES={questions:8,secondes:25,bonneReponse:10,bonusTempsMax:10,mauvaiseReponse:-5,bouclierSi:6,vitesseDepart:11,vitesseMax:26,acceleration:.2};
+</script>
+
+<script>
+/* ===== Décors ===== */
+const TH=[
+{sky:["#7bcbef","#a8dcf3","#ebf7fb"],sun:["#ffffff",3,100,10],far:"#79b98c",mid:"#b4d865",near:"#4f9f42",track:"#f0c98b",edge:"#6cc24a",soil:"#a8663f",soil2:"#8f5233",kind:"col",obs:["rock","bush","log"],fx:"pollen"},
+{sky:["#5a86d8","#a8d0f2","#eaf7fb"],sun:["#ffffff",.3,330,38],far:"#a9c3e6",mid:"#6f9ccb",near:"#3c6ea6",track:"#dff3fb",edge:"#ffffff",soil:"#86b9dc",soil2:"#6ba3cd",kind:"neige",obs:["ice","snow","log"],fx:"neige"},
+{sky:["#d9553f","#f39a56","#ffdf9a"],sun:["#fff0c0",.6,260,58],far:"#d98a63",mid:"#b85a43",near:"#8a3a38",track:"#f2b373",edge:"#ffd08a",soil:"#9c4636",soil2:"#82362f",kind:"geyser",obs:["rock","cactus","vent"],fx:"vapeur"},
+{sky:["#5b3f9e","#f0648c","#ffc37a"],sun:["#fff2b8",.55,150,64],far:"#a34d8f",mid:"#3c6fae",near:"#46296f",track:"#ffd9a0",edge:"#fff0c9",soil:"#d98f6a",soil2:"#c2775a",kind:"mer",obs:["crate","castle","log"],fx:"none"},
+{sky:["#141238","#33307a","#7a5bb0"],sun:["#fdf6d8",.78,360,32],far:"#3b3780",mid:"#2a2763",near:"#1a1845",track:"#6f6a9c",edge:"#a59fd6",soil:"#37335f",soil2:"#2b284e",kind:"ville",obs:["cone","barrier","bin"],fx:"etoiles"},
+{sky:["#06182f","#0d4358","#2a8f86"],sun:["#e9fff6",.2,370,26],far:"#125062",mid:"#0d3a50",near:"#08263a",track:"#5fd3c0",edge:"#c8fff0",soil:"#155468",soil2:"#0f4256",kind:"aurore",obs:["crystal","ice","crystal2"],fx:"etoiles"}];
+const TW=1600,LH=520,BASE=480,TAU=Math.PI*2;
+let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,R=(a,b)=>a+(b-a)*rnd();
+function shade(h,k){const n=parseInt(h.slice(1),16),t=k>0?255:0,a=Math.abs(k);return"#"+[n>>16,n>>8&255,n&255].map(v=>Math.round(v+(t-v)*a).toString(16).padStart(2,"0")).join("")}
+function mk(w,h){const c=document.createElement("canvas");c.width=Math.ceil(w);c.height=Math.ceil(h);return c}
+function blob(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+function poly(c,p,col){c.fillStyle=col;c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.fill()}
+function box(c,x,y,w,h,r,col){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+function hill(c,base,amp,f,ph,col,lit){const y=x=>base-amp*(.5+.5*Math.sin(x/TW*TAU*f+ph))-amp*.35*Math.sin(x/TW*TAU*(f*2+1)+ph*2);
+ c.beginPath();c.moveTo(0,LH);for(let x=0;x<=TW;x+=8)c.lineTo(x,y(x));c.lineTo(TW,LH);c.closePath();
+ const g=c.createLinearGradient(0,base-amp*1.4,0,LH);g.addColorStop(0,lit||shade(col,.16));g.addColorStop(1,col);c.fillStyle=g;c.fill();return y}
+const wrap=(x,f)=>{for(const d of[-TW,0,TW])f(x+d)};
+function tree(c,x,y,s,col){c.fillStyle=shade(col,-.45);c.fillRect(x-4*s,y-40*s,8*s,44*s);
+ blob(c,x,y-62*s,32*s,shade(col,-.14));blob(c,x+20*s,y-46*s,22*s,shade(col,-.14));blob(c,x-20*s,y-48*s,23*s,col);blob(c,x-7*s,y-72*s,22*s,shade(col,.16))}
+function fir(c,x,y,s,col,snow){for(let i=0;i<4;i++){const w=(34-i*6.5)*s,t=y-(i*24+38)*s,b=y-(i*24)*s;poly(c,[[x-w,b],[x,t],[x+w,b]],col);poly(c,[[x,t],[x+w,b],[x+w*.2,b]],shade(col,-.2));if(snow)poly(c,[[x,t],[x-w*.45,t+17*s],[x-w*.1,t+13*s],[x+w*.3,t+15*s]],snow)}}
+function palm(c,x,y,s,col){c.strokeStyle=col;c.lineCap="round";c.lineWidth=9*s;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+8*s,y-70*s,x+34*s,y-130*s);c.stroke();
+ for(const[a,b]of[[-70,8],[-56,-34],[-10,-52],[44,-40],[66,2],[40,34]]){c.fillStyle=col;c.beginPath();c.moveTo(x+34*s,y-130*s);c.quadraticCurveTo(x+(34+a*.5)*s,y+(-150+b)*s,x+(34+a)*s,y+(-130+b)*s);c.quadraticCurveTo(x+(34+a*.5)*s,y+(-126+b)*s,x+34*s,y-130*s);c.fill()}}
+/* Parc du pique-nique */
+function chene(c,x,y,s){c.save();c.translate(x,y);c.scale(s,s);c.lineCap="round";c.strokeStyle="#85573a";
+ poly(c,[[-8,2],[-5,-22],[-5,-52],[6,-52],[6,-22],[10,2],[2,-1]],"#85573a");poly(c,[[2,-52],[6,-52],[6,-22],[10,2],[3,-1]],"#694229");c.lineWidth=4;c.beginPath();c.moveTo(-2,-28);c.lineTo(-17,-46);c.moveTo(3,-28);c.lineTo(18,-46);c.stroke();
+ const g=(a,b,r,k,n=7)=>{c.fillStyle=k;c.beginPath();for(let i=0;i<n;i++){const q=i/n*TAU,X=a+Math.cos(q)*r*.8,Y=b+Math.sin(q)*r*.62;c.moveTo(X+r*.42,Y);c.arc(X,Y,r*.42,0,TAU)}c.fill();c.beginPath();c.ellipse(a,b,r*.86,r*.68,0,0,TAU);c.fill()};
+ g(0,-72,40,"#3f8c3a",13);g(-3,-76,36,"#5aa945",12);g(-15,-86,13,"#7cc353");g(13,-80,14,"#7cc353");g(-9,-63,12,"#74bc4e");g(3,-97,9,"#94d162");g(21,-63,8,"#6fb84c");c.restore()}
+function buis(c,x,y,s,a="#4a9a44",b="#69b552"){for(const[u,v,r]of[[-30,10,13],[-15,17,17],[3,21,19],[20,15,16],[34,9,12]])blob(c,x+u*s,y-v*s,r*s,a);c.fillStyle=a;c.fillRect(x-42*s,y-10*s,86*s,11*s);for(const[u,v,r]of[[-17,21,10],[2,26,11],[21,19,8]])blob(c,x+u*s,y-v*s,r*s,b)}
+function osier(c,x,y,s){c.save();c.translate(x,y);c.scale(s,s);c.lineCap="round";c.strokeStyle="#8f5c2c";c.lineWidth=8;c.beginPath();c.moveTo(-30,-44);c.bezierCurveTo(-30,-104,34,-104,34,-44);c.stroke();c.strokeStyle="#d79a50";c.lineWidth=4.5;c.stroke();
+ poly(c,[[-48,-42],[48,-42],[40,0],[-40,0]],"#dda257");poly(c,[[18,-42],[48,-42],[40,0],[16,0]],"#c2873f");c.strokeStyle="#a96f34";c.lineWidth=1.6;c.beginPath();for(let i=1;i<5;i++){c.moveTo(-47+i*1.5,-42+i*9);c.lineTo(47-i*1.5,-42+i*9)}for(let i=-4;i<5;i++){c.moveTo(i*10.5,-42);c.lineTo(i*8.8,0)}c.stroke();
+ for(let i=0;i<12;i++)for(let j=0;j<2;j++){c.fillStyle=(i+j)%2?"#fff":"#e8564e";c.fillRect(-48+i*8,-44+j*5,8,5)}poly(c,[[-20,-34],[16,-34],[-1,-14]],"#fff");poly(c,[[-14,-34],[-6,-34],[-1,-24],[-5,-19]],"#e8564e");poly(c,[[4,-34],[11,-34],[3,-20],[-1,-24]],"#f2918b");
+ poly(c,[[-54,-44],[-38,-60],[42,-60],[54,-44]],"#eab56a");poly(c,[[-2,-60],[4,-60],[6,-44],[-2,-44]],"#a96f34");c.strokeStyle="#c2873f";c.lineWidth=1.6;c.beginPath();c.moveTo(-46,-52);c.lineTo(48,-52);for(const u of[-34,-18,20,36]){c.moveTo(u*.9,-60);c.lineTo(u*1.12,-44)}c.stroke();c.restore()}
+function layers(t,S,id){seed=41+id*97;const out=[];
+ const L=(sp,f)=>{const cv=mk(TW*S,LH*S),c=cv.getContext("2d");c.scale(S,S);f(c);out.push({cv,sp})};
+ const k=t.kind;
+ L(.06,c=>{ // lointain
+  if(k=="ville"){for(let x=0;x<TW-40;){const w=R(50,96),h=R(130,300);c.fillStyle=t.far;c.fillRect(x,BASE-h,Math.min(w,TW-x),h+60);c.fillStyle=shade(t.far,.12);c.fillRect(x,BASE-h,6,h+60);x+=w+R(2,14)}c.fillStyle=t.far;c.fillRect(0,BASE-90,TW,140)}
+  else if(k=="mer"){const g=c.createLinearGradient(0,BASE-150,0,BASE);g.addColorStop(0,"#ffb07f");g.addColorStop(1,"#7a5bb0");c.fillStyle=g;c.fillRect(0,BASE-150,TW,190);
+   for(const[x,w,h]of[[180,170,80],[1000,240,110],[1290,120,60]]){c.fillStyle=t.far;c.beginPath();c.moveTo(x-w,BASE-149);c.quadraticCurveTo(x-w*.5,BASE-150-h*.4,x-w*.2,BASE-150-h);c.quadraticCurveTo(x+w*.3,BASE-150-h*.9,x+w,BASE-149);c.fill()}
+   c.fillStyle="#ffe3b0";for(let i=0;i<70;i++)c.fillRect(R(0,TW-80),R(BASE-142,BASE-20),R(14,70),2.5)}
+  else if(k=="geyser"){for(let i=0;i<7;i++){const x=60+i*225+R(-30,30),w=R(70,120),h=R(120,230);wrap(x,X=>{poly(c,[[X-w,LH],[X-w*.72,BASE-h],[X+w*.6,BASE-h],[X+w,LH]],t.far);poly(c,[[X+w*.2,BASE-h],[X+w*.6,BASE-h],[X+w,LH],[X+w*.35,LH]],shade(t.far,-.12));c.fillStyle=shade(t.far,.14);c.fillRect(X-w*.72,BASE-h,w*1.32,9)})}}
+  else if(k=="col"){for(let i=0;i<44;i++){const x=i*TW/44,r=R(26,46);wrap(x,X=>blob(c,X,BASE-78-20*Math.sin(x/TW*TAU*3),r,i%3?t.far:"#8cc79a"))}c.fillStyle=t.far;c.fillRect(0,BASE-76,TW,140)}
+  else{for(let i=0;i<8;i++){const x=i*200+R(-40,40),w=R(150,230),h=R(170,300);wrap(x,X=>{poly(c,[[X-w,LH],[X,BASE-h],[X+w,LH]],t.far);poly(c,[[X,BASE-h],[X+w,LH],[X+w*.18,LH],[X-w*.06,BASE-h*.62]],shade(t.far,-.1));
+    poly(c,[[X,BASE-h],[X-w*.2,BASE-h*.8],[X-w*.07,BASE-h*.84],[X+w*.02,BASE-h*.76],[X+w*.2,BASE-h*.8]],shade(t.far,.6))})}}});
+ L(.18,c=>{ // milieu
+  if(k=="ville"){for(let x=0;x<TW-50;){const w=R(70,130),h=R(110,230),W=Math.min(w,TW-x);c.fillStyle=t.mid;c.fillRect(x,BASE-h,W,h+60);if(rnd()<.4)c.fillRect(x+W/2-2,BASE-h-34,4,34);
+    for(let a=x+12;a<x+W-16;a+=20)for(let b=BASE-h+14;b<BASE-20;b+=24){if(rnd()<.42){c.fillStyle=rnd()<.75?"#ffd67a":"#ff9f8a";c.fillRect(a,b,9,12)}}x+=w+R(4,20)}}
+  else if(k=="mer"){hill(c,BASE-34,34,3,1,t.mid);}
+  else if(k=="col"){const a=hill(c,BASE-50,44,2,.6,"#a5cf58","#cbe57c");
+   for(const x of[330,1130]){c.fillStyle="#e2cd96";c.beginPath();const p=[[0,0],[34,16],[62,34],[20,56],[-30,86]];const Y=a(x)+3;c.moveTo(x,Y);c.bezierCurveTo(x+50,Y+12,x+80,Y+26,x+10,Y+44);c.lineTo(x-60,Y+80);c.lineTo(x-6,Y+80);c.bezierCurveTo(x+80,Y+40,x+130,Y+20,x+14,Y);c.fill()}
+   for(let i=0;i<11;i++){const x=60+i*146+R(-34,34),q=R(.5,.85);wrap(x,X=>{const Y=a((X+TW)%TW)+6;c.fillStyle="#7fae3f";c.beginPath();c.ellipse(X+5,Y,30*q,5*q,0,0,TAU);c.fill();chene(c,X,Y,q)})}
+   const b=hill(c,BASE-4,30,3,2,"#8cc44e","#a9d65c");for(let i=0;i<9;i++){const x=R(0,TW);wrap(x,X=>buis(c,X,b((X+TW)%TW)+7,R(.5,.7)))}}
+  else{const y=hill(c,BASE-60,70,3,1+id,t.mid);for(let i=0;i<16;i++){const x=R(0,TW),s=R(.45,.75);wrap(x,X=>{const Y=y((X+TW)%TW)+5;if(k=="col")tree(c,X,Y,s,t.mid);else if(k=="geyser"){if(i<6){for(let j=0;j<6;j++){c.globalAlpha=.5-j*.06;blob(c,X+Math.sin(j)*8,Y-14-j*22,10+j*6,"#fff2df")}c.globalAlpha=1;poly(c,[[X-24,Y+6],[X-8,Y-16],[X+8,Y-16],[X+24,Y+6]],shade(t.mid,-.2))}}else fir(c,X,Y,s,shade(t.mid,-.1),k=="neige"?"#eef8ff":"#3fb9a9")})}}});
+ return{l:out}}
+function sky(c,t,W,H,GY,time){const g=c.createLinearGradient(0,0,0,GY);t.sky.forEach((s,i)=>g.addColorStop(i/2,s));c.fillStyle=g;c.fillRect(0,0,W,H);
+ if(t.fx=="etoiles"){c.fillStyle="#fff";for(let i=0;i<70;i++){const x=(i*397%1000)/1000*W,y=(i*613%1000)/1000*GY*.7;c.globalAlpha=.35+.5*Math.abs(Math.sin(time*.8+i));c.fillRect(x,y,2.4,2.4)}c.globalAlpha=1}
+ const[sc,sx,sy,sr]=t.sun,x=W*sx,y=GY-Math.min(sy,GY*.7);c.globalAlpha=.16;blob(c,x,y,sr*2.3,sc);blob(c,x,y,sr*1.55,sc);c.globalAlpha=1;blob(c,x,y,sr,sc);
+ if(t.kind=="ville")blob(c,x+13,y-7,sr*.86,"#201d52");
+ if(t.kind=="aurore"){for(let j=0;j<3;j++){c.globalAlpha=.24;c.fillStyle=["#5dffc4","#7ae3ff","#c78bff"][j];c.beginPath();const b=GY*(.72-j*.2);for(let i=0;i<=24;i++)c.lineTo(i/24*W,b-90+34*Math.sin(i*.42+time*.35+j*2));for(let i=24;i>=0;i--)c.lineTo(i/24*W,b+38*Math.sin(i*.5+time*.3+j));c.fill()}c.globalAlpha=1}
+ else if(t.fx!="etoiles"){for(let i=0;i<5;i++){const cx=((i*331+60-time*7*(1+i%3*.4))%(W+260)+W+260)%(W+260)-130,cy=GY*(.14+.5*(i*83%120)/120),s=.7+i%3*.25;c.globalAlpha=t.kind=="mer"||t.kind=="geyser"?.32:.85;c.fillStyle="#fff";c.save();c.translate(cx,cy);c.scale(s,s);c.beginPath();c.ellipse(0,0,84,9,0,0,TAU);c.moveTo(-26,-9);c.arc(-44,-9,18,0,TAU);c.moveTo(31,-24);c.arc(0,-24,31,0,TAU);c.moveTo(60,-11);c.arc(40,-11,20,0,TAU);c.rect(-46,-10,88,14);c.fill();if(t.kind=="col"||t.kind=="neige"){c.fillStyle="#d3e8f6";c.beginPath();c.ellipse(0,3,60,7,0,0,TAU);c.moveTo(26,0);c.arc(4,0,22,Math.PI,TAU);c.moveTo(-20,2);c.arc(-34,2,14,Math.PI,TAU);c.fill()}c.restore()}c.globalAlpha=1}}
+/* ===== Obstacles ===== (x = gauche, y = sol) */
+const OB={
+rock:[58,40,(c,w,h)=>{poly(c,[[0,0],[5,-h*.6],[w*.3,-h],[w*.72,-h*.88],[w,-h*.34],[w,0]],"#7d7893");poly(c,[[w*.3,-h],[w*.72,-h*.88],[w*.5,-h*.5],[w*.2,-h*.55]],"#b0abc4");poly(c,[[w*.72,-h*.88],[w,-h*.34],[w,0],[w*.6,0],[w*.5,-h*.5]],"#5b5673")}],
+bush:[80,46,(c,w,h)=>{for(const[x,y,r,k]of[[18,18,18,"#2c7f4c"],[62,18,18,"#24693f"],[40,25,22,"#3aa35f"],[32,30,10,"#66c983"]])blob(c,x,-y,r,k);c.fillStyle="#24693f";c.fillRect(8,-14,64,14);for(const[x,y]of[[22,22],[46,34],[58,18],[38,14]])blob(c,x,-y,4,"#ff5a7a")}],
+log:[70,38,(c,w,h)=>{box(c,0,-h,w,h,16,"#7d4a30");c.fillStyle="#5f3623";c.fillRect(16,-13,w-32,4);c.fillRect(22,-25,w-40,3);c.fillStyle="#e6b17c";c.beginPath();c.ellipse(w-13,-h/2,12,h/2,0,0,TAU);c.fill();c.strokeStyle="#a86f45";c.lineWidth=2.5;c.beginPath();c.ellipse(w-13,-h/2,6,h/4,0,0,TAU);c.stroke()}],
+ice:[56,58,(c,w,h)=>{poly(c,[[0,0],[3,-h*.8],[w*.4,-h],[w,-h*.82],[w-3,0]],"#8fdcf5");poly(c,[[3,-h*.8],[w*.4,-h],[w,-h*.82],[w*.55,-h*.66]],"#e9fbff");poly(c,[[w*.55,-h*.66],[w,-h*.82],[w-3,0],[w*.55,0]],"#5bb7dc");c.fillStyle="#fff";c.fillRect(9,-h*.6,5,20)}],
+snow:[50,76,(c)=>{blob(c,25,-20,23,"#f7fcff");blob(c,25,-52,16,"#f7fcff");c.fillStyle="#bcdcf0";c.beginPath();c.arc(25,-20,23,-.6,1.6);c.fill();blob(c,20,-55,2.4,"#22183f");poly(c,[[14,-52],[14,-47],[0,-48]],"#ff8a3c");c.fillStyle="#d8405e";c.fillRect(11,-41,28,6);box(c,12,-74,26,12,3,"#22183f");c.fillRect(8,-65,34,4)}],
+cactus:[46,74,(c,w,h)=>{const g="#2f8f6b",d="#1f6b53";box(c,15,-h,17,h,9,g);box(c,25,-h+4,7,h-4,4,d);box(c,0,-54,12,26,6,g);box(c,0,-38,22,10,5,g);box(c,35,-62,11,28,6,d);box(c,26,-44,20,10,5,d);blob(c,23,-h,6,"#ff6f9c")}],
+vent:[76,34,(c,w,h)=>{poly(c,[[0,0],[22,-h],[54,-h],[w,0]],"#7b332f");poly(c,[[44,-h],[54,-h],[w,0],[52,0]],"#5c2427");c.fillStyle="#ffcf8a";c.beginPath();c.ellipse(38,-h,17,5,0,0,TAU);c.fill()}],
+crate:[54,54,(c,w,h)=>{box(c,0,-h,w,h,4,"#c9813f");c.strokeStyle="#8a4f2a";c.lineWidth=5;c.strokeRect(4,-h+4,w-8,h-8);c.beginPath();c.moveTo(6,-6);c.lineTo(w-6,-h+6);c.stroke();c.fillStyle="#efb46a";c.fillRect(2,-h+1,w-4,4)}],
+castle:[82,50,(c,w,h)=>{const a="#f0b469",b="#d08e4b";c.fillStyle=a;c.fillRect(4,-26,74,26);for(const x of[0,30,60]){c.fillStyle=a;c.fillRect(x,-42,22,42);c.fillStyle=b;c.fillRect(x+14,-42,8,42);c.fillStyle=a;for(const q of[0,8,16])c.fillRect(x+q,-48,5,8)}box(c,34,-18,14,18,7,"#8a4f3a");c.fillStyle="#22183f";c.fillRect(40,-66,2,20);poly(c,[[42,-66],[56,-61],[42,-56]],"#ff5a4e")}],
+cone:[42,56,(c,w,h)=>{poly(c,[[7,-7],[17,-h],[25,-h],[35,-7]],"#ff7a3c");poly(c,[[21,-h],[25,-h],[35,-7],[24,-7]],"#d9562a");poly(c,[[11,-24],[14,-37],[28,-37],[31,-24]],"#fff");box(c,0,-8,w,8,3,"#d9562a")}],
+barrier:[88,46,(c,w,h)=>{c.fillStyle="#cfcbe6";c.fillRect(12,-h,6,h);c.fillRect(70,-h,6,h);box(c,0,-h+2,w,22,4,"#fff");c.save();c.beginPath();c.rect(0,-h+2,w,22);c.clip();for(let i=0;i<5;i++)poly(c,[[i*24-8,-h+24],[i*24+4,-h+2],[i*24+16,-h+2],[i*24+4,-h+24]],"#ff4d5e");c.restore()}],
+bin:[42,70,(c,w,h)=>{poly(c,[[3,-60],[39,-60],[35,0],[7,0]],"#3f9e8c");poly(c,[[27,-60],[39,-60],[35,0],[25,0]],"#2c7568");c.fillStyle="#2c7568";for(const x of[12,20])c.fillRect(x,-52,3,42);box(c,0,-h,w,11,4,"#63c7b2")}],
+crystal:[52,72,(c,w,h)=>{poly(c,[[8,0],[2,-40],[18,-h],[34,-44],[32,0]],"#8d6bff");poly(c,[[18,-h],[34,-44],[32,0],[20,0]],"#6240d6");poly(c,[[28,0],[34,-34],[44,-46],[52,-28],[46,0]],"#b79cff")}],
+crystal2:[84,40,(c)=>{for(const[x,h,a]of[[0,28,"#ff7ac0"],[24,40,"#ff9ed4"],[52,30,"#e0529f"]]){poly(c,[[x+3,0],[x,-h*.6],[x+14,-h],[x+29,-h*.55],[x+26,0]],a);poly(c,[[x+14,-h],[x+29,-h*.55],[x+26,0],[x+15,0]],shade(a,-.25))}}]};
+/* ===== Le skateur de l'élève ===== */
+const LOOK={peau:[["#f6d3b8","#dfb396","Très claire"],["#e8b48f","#cc9671","Claire"],["#cf9468","#b07850","Mate"],["#a86d45","#8b5634","Brune"],["#7d4b30","#633922","Foncée"],["#553222","#402417","Très foncée"]],
+casque:[["#6b4fd8","#4f37b0","Violet"],["#2f7fe0","#1f5fb4","Bleu"],["#ef5a5a","#c43d42","Rouge"],["#26a37a","#1a7d5c","Vert"],["#f277b4","#cf5592","Rose"],["#3a3654","#26233c","Noir"]],
+haut:[["#35c7a2","#239a7e","Vert menthe"],["#4aa3ea","#317fbf","Bleu"],["#9a7bf0","#7657cc","Violet"],["#f58cc0","#d3679c","Rose"],["#f4f3fa","#cfcce0","Blanc"],["#4b4870","#353252","Gris foncé"]]};
+/* ===== Skateur vu de dos ===== (origine : sous la planche, 100 unités = 1,6 m) */
+function lino(c,o){const{t,k=0,air=0,lean=0,ko=false,fill=0,foods=[]}=o,I="#201a3d",me=o.me||save.me||MOI,[Sk,Sd]=LOOK.peau[me.peau],[T,Td]=LOOK.haut[me.haut],Hr="#2c1c1a",N="#2b3a7a",Nd="#1f2b5e",B="#cf9150",Bd="#a86c35",[V1,V2]=LOOK.casque[me.casque];
+ c.save();c.lineCap="round";c.lineJoin="round";c.rotate(lean*.2);if(ko)c.rotate(o.rot||0);const b=air?0:Math.sin(t*10)*.8;
+ // planche vue de l'arrière
+ for(const x of[-14,14]){box(c,x-5,-9,10,10,4,I);box(c,x-3,-7,6,6,3,"#ff8a6b")}poly(c,[[-19,-9],[-13,-19],[13,-19],[19,-9]],"#ff6b5a");box(c,-20,-12,40,5,2.5,"#c9443a");
+ const hy=-47+20*k+b,sh=hy-31+9*k,hd=sh-19+4*k;
+ for(const[s,cl,sk]of[[-1,N,Sk],[1,Nd,Sd]]){const kx=s*(12+13*k),fx=s*11;c.strokeStyle=sk;c.lineWidth=8;c.beginPath();c.moveTo(s*8,hy);c.quadraticCurveTo(kx,(hy-18)/2,fx,-22);c.stroke();c.strokeStyle=cl;c.lineWidth=13;c.beginPath();c.moveTo(s*7,hy);c.lineTo(s*7+(kx-s*7)*.55,hy+(-20-hy)*.42);c.stroke();box(c,fx-5,-30,10,9,3,"#fff");box(c,fx-7,-24,14,9,4,I);c.fillStyle="#ffcf4a";c.fillRect(fx-4,-22,8,2.5)}
+ // bras
+ const up=air?-20:4,sw=Math.sin(t*5)*3;for(const s of[-1,1]){c.strokeStyle=s<0?Td:T;c.lineWidth=11;const ex=s*(27+4*k),ey=sh+14+(up+sw*s)*.5-lean*s*8;c.beginPath();c.moveTo(s*12,sh+5);c.lineTo(ex,ey);c.stroke();c.strokeStyle=Sk;c.lineWidth=8;c.beginPath();c.moveTo(ex,ey);c.lineTo(ex+s*9,ey+up*.8+sw*s-lean*s*6);c.stroke()}
+ // tee-shirt
+ c.fillStyle=T;c.beginPath();c.moveTo(-16,hy+5);c.quadraticCurveTo(-18,sh,-9,sh-2);c.lineTo(9,sh-2);c.quadraticCurveTo(18,sh,16,hy+5);c.quadraticCurveTo(0,hy+10,-16,hy+5);c.fill();c.fillStyle=Td;c.beginPath();c.moveTo(7,sh-2);c.quadraticCurveTo(18,sh,16,hy+5);c.lineTo(8,hy+7);c.fill();
+ // cou et casque
+ c.fillStyle=Sd;c.fillRect(-5,sh-9,10,10);blob(c,0,hd+3,12.5,Sk);blob(c,-13,hd+4,3.6,Sk);blob(c,13,hd+4,3.6,Sd);c.fillStyle=Hr;c.beginPath();c.ellipse(0,hd+6,11.5,me.fille?8:6.5,0,0,TAU);c.fill();
+ c.fillStyle=V1;c.beginPath();c.moveTo(-17,hd+4);c.bezierCurveTo(-19,hd-24,19,hd-24,17,hd+4);c.quadraticCurveTo(0,hd+10,-17,hd+4);c.fill();c.fillStyle=V2;c.beginPath();c.moveTo(7,hd-15);c.quadraticCurveTo(18,hd-10,17,hd+4);c.quadraticCurveTo(12,hd+6,7,hd+7);c.fill();
+ c.strokeStyle="#b9f3e3";c.lineWidth=4;c.beginPath();c.moveTo(0,hd-16);c.lineTo(0,hd+5);c.stroke();c.strokeStyle=I;c.lineWidth=3;for(const x of[-8.5,8.5]){c.beginPath();c.moveTo(x,hd-9);c.lineTo(x*1.1,hd-1);c.stroke()}
+ // panier
+ const py=sh+3,ph=30-4*k;const n=Math.min(foods.length?4:0,Math.floor(fill));for(let i=0;i<n;i++){c.save();c.translate(-10+i*6.8,py-1-(i%2)*4);c.scale(.34,.34);FOOD[foods[i%foods.length]](c);c.restore()}
+ poly(c,[[-17,py],[17,py],[14,py+ph],[-14,py+ph]],B);poly(c,[[8,py],[17,py],[14,py+ph],[7,py+ph]],Bd);c.strokeStyle=Bd;c.lineWidth=1.8;for(let i=1;i<4;i++){c.beginPath();c.moveTo(-15.5,py+i*ph/4);c.lineTo(15.5,py+i*ph/4);c.stroke()}for(let i=-2;i<3;i++){c.beginPath();c.moveTo(i*6,py);c.lineTo(i*5,py+ph);c.stroke()}
+ if(me.fille)for(const x of[-1,1]){const w=Math.sin(t*6+x)*1.5-lean*5;for(let i=0;i<4;i++){c.fillStyle=Hr;c.beginPath();c.ellipse(x*(12+i*2.6)+w*i*.4,hd+9+i*6.4,4.6-i*.4,4.4,0,0,TAU);c.fill()}blob(c,x*21.5+w*1.6,hd+32,3.4,V1);blob(c,x*22.5+w*1.8,hd+36.5,3,Hr)}
+ c.fillStyle="#fff";c.beginPath();c.moveTo(-19,py-3);c.lineTo(19,py-3);c.lineTo(17,py+7);c.lineTo(9,py+4);c.lineTo(0,py+11);c.lineTo(-9,py+4);c.lineTo(-17,py+7);c.fill();c.fillStyle="#ff6b5a";for(let i=-3;i<4;i++)c.fillRect(i*5.4-1.2,py-3,2.4,7);
+ if(o.shield){c.globalAlpha=.7;c.strokeStyle="#8fe9ff";c.lineWidth=3.5;c.beginPath();c.ellipse(0,-52+15*k,42,60-15*k,0,0,TAU);c.stroke();c.globalAlpha=.16;c.fillStyle="#8fe9ff";c.fill()}
+ c.restore()}
+
+/* ===== Le pique-nique ===== (dessins centrés, rayon 24 environ) */
+const FOOD={
+gourde(c){box(c,-13,-14,26,40,8,"#2f9fe0");box(c,3,-14,10,40,6,"#1f7ab8");box(c,-8,-25,16,12,3,"#1b2b5a");c.strokeStyle="#1b2b5a";c.lineWidth=4;c.beginPath();c.arc(0,-26,7,Math.PI,TAU);c.stroke();c.fillStyle="#fff";c.fillRect(-13,0,26,7)},
+pomme(c){blob(c,-8,3,17,"#e8394a");blob(c,8,3,17,"#c92a3e");blob(c,-13,-3,4.5,"#ff9aa0");c.strokeStyle="#6b3f24";c.lineWidth=4;c.beginPath();c.moveTo(0,-9);c.quadraticCurveTo(1,-20,6,-24);c.stroke();c.fillStyle="#4fb24a";c.beginPath();c.ellipse(13,-19,9,5,-.4,0,TAU);c.fill()},
+tomate(c){c.fillStyle="#ef4a34";c.beginPath();c.ellipse(0,4,24,20,0,0,TAU);c.fill();c.fillStyle="#cb3524";c.beginPath();c.ellipse(9,7,14,15,0,0,TAU);c.fill();blob(c,-12,-3,4.5,"#ffa08f");c.fillStyle="#3b9a45";for(let i=0;i<5;i++){c.beginPath();c.ellipse(Math.cos(i*1.256-1.57)*8,-13+Math.sin(i*1.256-1.57)*4,8,3.2,i*1.256-1.57,0,TAU);c.fill()}},
+melon(c){c.fillStyle="#4d9a55";c.beginPath();c.arc(0,-10,28,.05,Math.PI-.05);c.fill();c.fillStyle="#d8eab0";c.beginPath();c.arc(0,-10,24,.05,Math.PI-.05);c.fill();c.fillStyle="#ff9f4d";c.beginPath();c.arc(0,-10,20.5,.05,Math.PI-.05);c.fill();c.fillStyle="#fff0c2";for(const[x,y]of[[-9,-3],[0,0],[9,-3]]){c.beginPath();c.ellipse(x,y,2,4,0,0,TAU);c.fill()}},
+sandwich(c){poly(c,[[-27,14],[0,-22],[27,14]],"#f6dca6");poly(c,[[-27,14],[27,14],[27,19],[-27,19]],"#5cb85a");c.fillStyle="#ff7a5e";c.fillRect(-26,18,52,5);box(c,-28,22,56,7,3,"#d79a52");c.strokeStyle="#d79a52";c.lineWidth=4;c.lineJoin="round";c.beginPath();c.moveTo(-27,13);c.lineTo(0,-22);c.lineTo(27,13);c.stroke()},
+fromage(c){poly(c,[[-26,2],[14,-20],[26,0]],"#ffe08a");c.fillStyle="#ffc33d";c.fillRect(-26,1,52,20);for(const[x,y,r]of[[-13,12,5],[5,9,4],[17,15,4]])blob(c,x,y,r,"#e09c1e")},
+gateau(c){poly(c,[[-26,-4],[16,-18],[26,-4]],"#fff3f0");c.fillStyle="#8a4b32";c.fillRect(-26,-4,52,26);c.fillStyle="#fff3f0";c.fillRect(-26,6,52,5);box(c,-27,-7,54,8,4,"#fff3f0");blob(c,6,-19,7,"#d9263f")},
+soda(c){box(c,-14,-24,28,48,6,"#8b5cf0");box(c,4,-24,10,48,5,"#6b3fd0");c.fillStyle="#d7dbe8";c.fillRect(-12,-26,24,5);c.fillRect(-12,21,24,4);for(const[x,y,r]of[[-5,8,5],[3,-3,3.5],[-6,-9,3]])blob(c,x,y,r,"#d9c9ff")},
+sirop(c){box(c,-13,-8,26,34,7,"#3fbf7f");box(c,4,-8,9,34,5,"#2b9a62");c.fillStyle="#3fbf7f";c.fillRect(-5,-20,10,14);box(c,-7,-27,14,9,3,"#22306b");c.fillStyle="#fff";c.fillRect(-13,3,26,13);blob(c,0,9.5,4,"#3fbf7f")},
+bonbon(c){poly(c,[[-12,0],[-28,-13],[-28,13]],"#ff9ac4");poly(c,[[12,0],[28,-13],[28,13]],"#e86a9f");blob(c,0,0,16,"#ff6fae");c.strokeStyle="#fff";c.lineWidth=5;c.beginPath();c.arc(-6,0,9,-1,1);c.moveTo(9,-9);c.arc(2,0,10,-1,1);c.stroke()}};
+const MENU=[["gourde","pomme"],["tomate","melon"],["sandwich","fromage"],["gateau","soda"],["sirop","bonbon"]];MENU.push(MENU.flat());
+function picnic(c,w,h,done){c.save();c.scale(w/640,w/640);const H=h*640/w,g=c.createLinearGradient(0,0,0,110);g.addColorStop(0,"#7bcbef");g.addColorStop(1,"#e4f4fb");c.fillStyle=g;c.fillRect(0,0,640,H);
+ for(const[x,y,q]of[[170,42,.62],[455,34,.7]]){c.save();c.translate(x,y);c.scale(q,q);c.fillStyle="#fff";c.beginPath();c.ellipse(0,0,84,9,0,0,TAU);c.moveTo(-26,-9);c.arc(-44,-9,18,0,TAU);c.moveTo(31,-24);c.arc(0,-24,31,0,TAU);c.moveTo(60,-11);c.arc(40,-11,20,0,TAU);c.fill();c.restore()}
+ for(let i=0;i<22;i++)blob(c,i*31,88+6*Math.sin(i),17+i%3*4,i%3?"#79b98c":"#8cc79a");c.fillStyle="#c3e072";c.beginPath();c.moveTo(0,H);c.lineTo(0,92);c.quadraticCurveTo(170,72,330,98);c.quadraticCurveTo(500,76,640,88);c.lineTo(640,H);c.fill();c.fillStyle="#9ecc50";c.beginPath();c.moveTo(0,H);c.lineTo(0,132);c.quadraticCurveTo(320,96,640,128);c.lineTo(640,H);c.fill();
+ chene(c,232,99,.42);chene(c,432,98,.38);chene(c,48,152,1.3);chene(c,598,146,1.2);buis(c,88,158,.8);buis(c,560,152,.7);const q=(u,v)=>[320+(u-.5)*(400+170*v),108+v*142];
+ for(let i=0;i<14;i++)for(let j=0;j<6;j++)poly(c,[q(i/14,j/6),q((i+1)/14,j/6),q((i+1)/14,(j+1)/6),q(i/14,(j+1)/6)],i%2&&j%2?"#e2504a":i%2||j%2?"#f3a19b":"#fff");
+ osier(c,320,172,1.12);
+ const S=[[150,146],[212,178],[108,206],[170,226],[262,206],[326,226],[424,176],[492,150],[466,224],[546,204]];S.forEach(([x,y],i)=>{const ok=done[i>>1];c.fillStyle="#22183f33";c.beginPath();c.ellipse(x,y+24,28,7,0,0,TAU);c.fill();if(ok){c.save();c.translate(x,y);FOOD[MENU[i>>1][i%2]](c);c.restore()}else{c.setLineDash([6,6]);c.fillStyle="#ffffffb0";c.beginPath();c.arc(x,y,21,0,TAU);c.fill();c.strokeStyle="#22183f";c.lineWidth=2.5;c.beginPath();c.arc(x,y,21,0,TAU);c.stroke();c.setLineDash([])}});c.restore()}
+
+/* ===== Éléments du parcours ===== : [largeur, hauteur, hauteur réelle en m, dessin (origine : bas gauche)] */
+const big=(n,m)=>[OB[n][0],OB[n][1]+4,m,c=>OB[n][2](c,OB[n][0],OB[n][1])];
+const EL={
+chene:[100,108,5.4,c=>chene(c,50,0,1)],buisson:[92,46,1.5,c=>buis(c,45,0,1)],
+herbe:[44,24,.55,c=>{c.strokeStyle="#6aa63a";c.lineWidth=2.6;c.lineCap="round";c.beginPath();for(const[a,b]of[[8,4],[14,11],[20,20],[26,28],[32,38]]){c.moveTo(20+(a-20)*.4,0);c.quadraticCurveTo(a,-8,b,-(a==20?20:14))}c.stroke()}],
+fleurs:[50,20,.5,c=>{for(const[x,y,k]of[[6,7,"#fff"],[18,13,"#fff"],[30,6,"#ffd75e"],[42,12,"#fff"]]){for(let i=0;i<4;i++)blob(c,x+Math.cos(i*1.57)*3,-y+Math.sin(i*1.57)*3,2.4,k);blob(c,x,-y,1.8,"#f0a63a")}}],
+nappe:[210,130,2.3,c=>{const q=(u,v)=>[105+(u-v)*100,-52+(u+v)*26];for(let i=0;i<8;i++)for(let j=0;j<8;j++)poly(c,[q(i/8,j/8),q((i+1)/8,j/8),q((i+1)/8,(j+1)/8),q(i/8,(j+1)/8)],i%2&&j%2?"#e2504a":i%2||j%2?"#f3a19b":"#fff");osier(c,92,-22,.78);c.save();c.translate(160,-32);c.scale(.6,.6);FOOD.pomme(c);c.restore();c.save();c.translate(134,-24);c.scale(.75,.75);FOOD.gourde(c);c.restore()}],
+sapin:[74,146,5.2,(c,t)=>fir(c,37,0,1,t.near,t.kind=="neige"?"#f7fcff":"#4fd3c2")],
+palmier:[170,200,6,(c,t)=>palm(c,62,0,1.05,t.near)],
+parasol:[100,96,2.8,c=>{c.fillStyle="#fff";c.fillRect(48,-90,5,90);for(let i=0;i<4;i++){c.fillStyle=i%2?"#fff":"#ff5f7a";c.beginPath();c.moveTo(50,-94);c.quadraticCurveTo(i*25-4,-88,i*25,-56);c.lineTo(i*25+25,-56);c.quadraticCurveTo(i*25+20,-88,50,-94);c.fill()}}],
+roche:[90,150,4.6,(c)=>{poly(c,[[4,0],[14,-70],[8,-110],[30,-146],[66,-140],[78,-90],[72,-50],[88,0]],"#a94f3c");poly(c,[[52,0],[50,-80],[66,-140],[78,-90],[72,-50],[88,0]],"#85382f");c.fillStyle="#d1735a";c.fillRect(12,-92,40,8);c.fillRect(14,-56,36,7)}],
+cactusG:big("cactus",2.6),event:big("vent",1.1),neigeux:big("snow",1.9),cristalG:big("crystal",3.4),chateau:big("castle",1.2),
+imm1:[130,280,13,c=>{c.fillStyle="#3d3888";c.fillRect(0,-276,130,276);c.fillStyle="#2c2869";c.fillRect(96,-276,34,276);for(let a=0;a<4;a++)for(let b=0;b<10;b++){c.fillStyle=(a*7+b*5)%3?"#ffd67a":"#575198";c.fillRect(12+a*22,-262+b*25,12,15)}c.fillStyle="#ff8a9a";c.fillRect(10,-26,76,26)}],
+imm2:[160,220,10,c=>{c.fillStyle="#54407f";c.fillRect(0,-210,160,210);c.fillStyle="#3f2f64";c.fillRect(124,-210,36,210);c.fillRect(0,-218,160,10);for(let a=0;a<5;a++)for(let b=0;b<7;b++){c.fillStyle=(a*5+b*3)%4?"#7a63a8":"#ffe39a";c.fillRect(12+a*22,-192+b*24,13,14)}c.fillStyle="#5fe0cf";c.fillRect(12,-28,100,28)}],
+lampe:[60,130,4.6,c=>{c.fillStyle="#8f89c9";c.fillRect(26,-122,6,122);c.fillRect(26,-124,26,5);c.fillStyle="#ffe9a855";c.beginPath();c.arc(48,-112,22,0,TAU);c.fill();box(c,38,-120,20,9,4,"#fff4c9")}],
+/* obstacles hauts : il faut changer de couloir */
+T0:[100,120,2.7,c=>{for(const[x,y]of[[0,0],[50,0],[25,-42]]){box(c,x,y-44,50,44,10,"#e8b84a");c.fillStyle="#c89230";c.fillRect(x+36,y-40,10,36);c.fillStyle="#b5552f";c.fillRect(x+12,y-44,4,44);c.fillRect(x+30,y-44,4,44)}poly(c,[[36,-86],[64,-86],[50,-116]],"#e8b84a")}],
+T1:[100,130,2.9,c=>{poly(c,[[2,0],[0,-94],[34,-126],[84,-120],[100,-86],[97,0]],"#8fdcf5");poly(c,[[0,-94],[34,-126],[84,-120],[100,-86],[58,-78]],"#eafcff");poly(c,[[58,-78],[100,-86],[97,0],[60,0]],"#58b0d8");c.fillStyle="#fff";c.fillRect(14,-72,7,36);c.fillRect(26,-60,5,20)}],
+T2:[104,130,2.9,c=>{poly(c,[[0,0],[8,-60],[4,-100],[36,-128],[80,-122],[98,-84],[92,-40],[104,0]],"#7e6a86");poly(c,[[60,0],[56,-70],[80,-122],[98,-84],[92,-40],[104,0]],"#5b4a66");poly(c,[[4,-100],[36,-128],[80,-122],[56,-92]],"#b6a3b8")}],
+T3:[96,134,2.9,c=>{for(let i=0;i<6;i++){c.fillStyle=i%2?"#fff":"#3aa6d8";c.fillRect(6+i*14,-92,14,92)}poly(c,[[-2,-90],[48,-132],[98,-90]],"#ff6b6b");poly(c,[[48,-132],[98,-90],[70,-90]],"#d94b55");box(c,32,-62,32,62,4,"#22507a");blob(c,57,-30,3,"#ffd23f")}],
+T4:[112,120,2.8,c=>{box(c,4,-112,104,100,12,"#ffb52e");box(c,14,-102,84,38,6,"#29335f");c.fillStyle="#5d6aa8";c.fillRect(20,-96,22,26);c.fillStyle="#d98f14";c.fillRect(54,-62,4,44);box(c,8,-46,14,12,3,"#ff4d5e");box(c,90,-46,14,12,3,"#ff4d5e");box(c,36,-32,40,12,3,"#fff");box(c,0,-18,112,10,4,"#29335f");box(c,10,-10,18,12,4,"#15132e");box(c,84,-10,18,12,4,"#15132e")}],
+T5:[100,132,3,c=>{poly(c,[[4,0],[0,-66],[18,-96],[34,-60],[36,0]],"#b79cff");poly(c,[[22,0],[24,-92],[50,-130],[76,-86],[74,0]],"#8d6bff");poly(c,[[50,-130],[76,-86],[74,0],[52,0]],"#6240d6");poly(c,[[64,0],[68,-54],[86,-78],[100,-46],[96,0]],"#ff8ccc")}]};
+const LOW=[["rock","bush","log"],["ice","snow","log"],["rock","vent","log"],["crate","castle","log"],["cone","barrier","crate"],["crystal2","ice","crystal"]];
+const SIDE=[["chene","chene","buisson","chene","nappe"],["sapin","sapin","neigeux"],["roche","cactusG","event"],["palmier","palmier","parasol"],["imm1","lampe","imm2"],["sapin","cristalG","sapin"]];
+const SOL=[["#a8d35a","#9cca50","#ecd3a0","#e5c992","#fff9ea"],["#f1f9fd","#e2f1fa","#b9dcee","#acd2e8","#5f9ccb"],["#d9824f","#cd7545","#f2bb84","#ebb076","#9c4636"],["#f8d9a2","#f2ce92","#c98a5c","#bf7f52","#fff0c9"],["#2a2754","#242150","#4f4a7d","#484375","#ffd67a"],["#1c6a74","#185f6a","#0f4a5e","#0c4053","#7ff5dc"]];
+const SC={};function spr(n,id){const k=n+id;if(!SC[k]){const e=EL[n]||(EL[n]=big(n,.95)),z=2.6,cv=mk((e[0]+24)*z,(e[1]+16)*z),c=cv.getContext("2d");c.scale(z,z);c.translate(12,e[1]+10);e[3](c,TH[id]);SC[k]={cv,w:(e[0]+24)/e[1],h:(e[1]+16)/e[1],b:6/e[1],m:e[2]}}return SC[k]}
+function oiseau(c,t,night){const f=Math.sin(t*15),a=night?"#ff8fb3":"#3a2a63",b=night?"#c74d80":"#6a55ab";for(const s of[-1,1]){c.fillStyle=b;c.beginPath();c.moveTo(s*8,-6);c.quadraticCurveTo(s*30,-26-f*18,s*52,-6-f*24);c.quadraticCurveTo(s*34,2-f*8,s*8,10);c.fill()}
+ c.fillStyle=a;c.beginPath();c.ellipse(0,4,17,20,0,0,TAU);c.fill();blob(c,0,-10,14,a);for(const s of[-1,1]){blob(c,s*6,-12,5,"#fff");blob(c,s*5,-11,2.4,"#111")}poly(c,[[-5,-6],[5,-6],[0,6]],"#ffb02e")}
+
+/* ===== Vue 3D ===== */
+const ZH=5.2,CV=.0012;let V={HY:200,camH:3.1,F:440,cx:0,bend:0,W:960,H:540};
+const pj=(x,y,z)=>{const s=V.F/z,d=Math.max(0,z-ZH);return[V.W/2+(x-V.cx+V.bend*d*d)*s,V.HY+(V.camH+CV*d*d-y)*s,s]};
+const hs=n=>{const x=Math.sin(n*127.1+3.7)*43758.5453;return x-Math.floor(x)};
+function put(c,n,id,x,y,z){const p=pj(x,y,z),q=spr(n,id),h=q.m*p[2];if(p[0]<-h*2||p[0]>V.W+h*2)return;c.drawImage(q.cv,p[0]-q.w*h/2,p[1]-(q.h-q.b)*h,q.w*h,q.h*h)}
+function ombre(c,x,z,r,a=.24){const p=pj(x,0,z);c.fillStyle="#120a2a";c.globalAlpha=a;c.beginPath();c.ellipse(p[0],p[1],r*p[2],r*.26*p[2],0,0,TAU);c.fill();c.globalAlpha=1}
+function monde(c,id,L,dist,time,list){const t=TH[id],g=SOL[id],W=V.W,H=V.H,zc=Math.sqrt(V.camH/CV),HE=pj(0,0,zc)[1]+1;sky(c,t,W,H,HE,time);
+ const q=Math.max(.55,HE/470);for(const a of L.l){const w=TW*q;let x=-(((dist*a.sp*1.2+V.bend*9000*a.sp)%w)+w)%w;for(;x<W;x+=w)c.drawImage(a.cv,x,HE-BASE*q,w+.6,LH*q)}
+ c.fillStyle=g[0];c.fillRect(0,HE,W,H-HE);
+ const n=4,k0=Math.floor((dist-ZH+1.7)/n);for(let k=k0+Math.ceil((zc+3)/n);k>=k0;k--){const z1=Math.max(1.7,k*n-dist+ZH),z2=Math.min(zc,(k+1)*n-dist+ZH);if(z2<=z1)continue;const e=k&1;
+  const band=(a,b,col)=>{const p=pj(a,0,z1),q=pj(b,0,z1),r=pj(b,0,z2),s=pj(a,0,z2);poly(c,[[p[0],p[1]+1],[q[0],q[1]+1],[r[0],r[1]],[s[0],s[1]]],col)};
+  const y1=pj(0,0,z1)[1],y2=pj(0,0,z2)[1];c.fillStyle=g[e];c.fillRect(0,y2,W,y1-y2+1);band(-3.35,3.35,g[4]);band(-3.1,3.1,g[2+e]);if(e){band(-1.05,-.95,g[4]);band(.95,1.05,g[4])}}
+ const it=[...list];const s0=Math.floor(dist/5);for(let k=s0-1;k<s0+11;k++)for(const s of[-1,1]){const z=k*5-dist+ZH+(s>0?2.5:0);if(z<2.4||z>zc)continue;const h=hs(k*2+(s>0)),nm=SIDE[id][Math.floor(hs(k*3.3+s)*SIDE[id].length)],far=nm[0]=="i"?9.5:nm=="lampe"?4.4:5.4;it.push({z,f:()=>put(c,nm,id,s*(far+h*(nm=="lampe"?0:4.5)),0,z)});if(!id)for(let j=0;j<2;j++){const e=hs(k*7.7+j*3+s),Z=z+1.1+j*1.7;if(Z<zc)it.push({z:Z,f:()=>put(c,e>.62?"fleurs":"herbe",0,s*(3.9+e*7),0,Z)})}}
+ it.sort((a,b)=>b.z-a.z);for(const o of it)o.f()}
+function heroAt(c,x,y,o){ombre(c,x,ZH-.05,.55*(1-Math.min(.5,y/5)));const p=pj(x,y,ZH);c.save();c.translate(p[0],p[1]);const s=p[2]*.0165;c.scale(s,s);lino(c,o);c.restore()}
+function foodAt(c,n,x,y,z,gold,t){const p=pj(x,y,z),s=p[2]*(gold?.0165:.0135);ombre(c,x,z,.24,.16);c.save();c.translate(p[0],p[1]);c.scale(s,s);blob(c,0,0,gold?37:34,gold?"#ffd23f":"#ffffffcc");if(gold){c.strokeStyle="#fff";c.lineWidth=5;c.stroke()}c.rotate(Math.sin(t*3+z*.2)*.16);c.scale(.92,.92);FOOD[n](c);c.restore()}
+
+/* ===== Son (musique et bruitages originaux, générés) ===== */
+let AC,mg,step=0,nextT=0,mus=-1;
+const CH=[[0,9,5,7],[0,4,9,5],[9,5,0,7],[5,7,4,9],[9,7,5,4],[0,7,9,5]],SEQ=[0,2,1,2,3,2,1,2,0,2,1,3,2,1,3,2];
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();mg=AC.createGain();mg.gain.value=.5;mg.connect(AC.destination);setInterval(tick,60)}catch(e){}}AC&&AC.state=="suspended"&&AC.resume()}
+function note(f,t,d,v,ty="triangle",to){const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);to&&o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(mg);o.start(t);o.stop(t+d+.02)}
+const hz=n=>220*2**(n/12);
+function tick(){if(!save.son||mus<0||document.hidden)return;if(nextT<AC.currentTime)nextT=AC.currentTime+.05;const sp=60/(mode=="run"?132+mus*3:100)/4;
+ while(nextT<AC.currentTime+.18){const b=step>>4&3,r=CH[mus][b],m=[0,4].includes(r)&&r==4||r==9?3:4,i=step&15,ch=[0,m,7,12];note(hz(r+ch[SEQ[i]]+(r>7?0:12)),nextT,.2,.07);if(i%4==0)note(hz(r-12-(r>7?12:0)),nextT,.24,.16);if(mode=="run"){if(i%8==0)note(120,nextT,.12,.3,"sine",45);if(i%8==4)note(900,nextT,.04,.03,"square",300)}step++;nextT+=sp}}
+function sfx(n){if(!AC||!save.son)return;const t=AC.currentTime;({ok:()=>[7,12,16].forEach((x,i)=>note(hz(x+12),t+i*.07,.22,.16)),no:()=>note(200,t,.35,.2,"sawtooth",80),jump:()=>note(330,t,.16,.13,"square",720),drop:()=>note(1050,t,.09,.1,"sine",1500),gold:()=>[16,19,24].forEach((x,i)=>note(hz(x+12),t+i*.05,.16,.13)),hit:()=>{note(160,t,.4,.4,"sawtooth",40);note(90,t,.5,.4,"sine",30)},sh:()=>note(700,t,.4,.2,"triangle",180)})[n]()}
+
+/* ===== Sauvegarde ===== */
+let save={best:[0,0,0,0,0,0],done:[0,0,0,0,0,0],son:true,long:false};
+try{const s=JSON.parse(localStorage.getItem("pic-et-glisse"));if(s&&s.best)save={...save,...s}}catch(e){}
+const store=()=>{try{localStorage.setItem("pic-et-glisse",JSON.stringify(save))}catch(e){}};
+
+/* ===== Affichage ===== */
+const MOI={fille:0,peau:3,casque:0,haut:0};
+const $=i=>document.getElementById(i),cv=$("cv"),cx=cv.getContext("2d");
+const DROP='<svg class="gd" viewBox="0 0 24 24" aria-label="points"><path d="M5 11a7 7 0 0 1 14 0" fill="none" stroke="#a86c35" stroke-width="2.6"/><path d="M2 10h20l-3 12H5z" fill="#e0a25c" stroke="#a86c35" stroke-width="1.6"/><path d="M4 15h16M5 19h14" stroke="#a86c35" stroke-width="1.6"/></svg>';
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let W=960,H=540,K=1,lvl=0,mode="menu",LY=null,LYid="",time=0,cam=0,last=0,paused=false,touch=matchMedia("(pointer:coarse)").matches,VT={};
+function size(){const w=innerWidth||800,h=innerHeight||600,d=Math.min(devicePixelRatio||1,2);if(w>=h){H=540;W=H*w/h;if(W>1300){W=1300;H=W*h/w}}else{W=600;H=W*h/w}
+ K=w/W*d;cv.width=w*d;cv.height=h*d;V.W=W;V.H=H;aim();V.HY=VT.HY;V.camH=VT.camH;load()}
+function aim(){const l=W>H;VT=mode=="run"?(l?{HY:H*.35,camH:3.2}:{HY:H*.3,camH:Math.min(4.6,3.2+(H-W)/500)}):l?{HY:H*.2,camH:2.3}:{HY:H*.3,camH:3}}
+function load(){const S=Math.min(K*.6,1),id=lvl+"/"+S.toFixed(2);if(id!=LYid){LY=layers(TH[lvl],S,lvl);LYid=id}}
+function show(v){for(const e of["menu","quiz","info"])$(e).classList.toggle("on",e==v);$("hud").classList.toggle("on",v=="run")}
+const all=()=>save.done.slice(0,5).every(Boolean);
+function menu(){mode="menu";paused=false;mus=AC?lvl:-1;resetRun();aim();
+ $("tot").textContent=save.best.reduce((a,b)=>a+b,0);
+ $("lv").innerHTML=NIVEAUX.map((n,i)=>{const lock=i==5&&!all();return`<button data-i="${i}" ${lock?"disabled":""}><canvas width="320" height="180"></canvas><span><b>${n.titre}</b>${n.sous}<i>${lock?"Termine les 5 niveaux":save.done[i]?"Record : "+save.best[i]:"À découvrir"}</i></span></button>`}).join("");
+ $("lv").querySelectorAll("canvas").forEach((c,i)=>{c.getContext("2d").drawImage(thumb(i),0,0)});
+ $("lv").querySelectorAll("button").forEach(b=>b.onclick=()=>{audio();start(+b.dataset.i)});show("menu")}
+const TB=[],TL=[];function thumb(i){if(!TB[i]){const c=mk(320,180),x=c.getContext("2d"),o=V;x.scale(.5,.5);V={HY:120,camH:2.6,F:400,cx:0,bend:.004,W:640,H:360};const f=MENU[i];
+ monde(x,i,TL[i]||(TL[i]=layers(TH[i],.4,i)),22,2,[{z:15,f:()=>put(x,"T"+i,i,2,0,15)},{z:11,f:()=>put(x,LOW[i][0],i,-2,0,11)},...[7.5,9.5,12,15].map((z,j)=>({z,f:()=>foodAt(x,f[j%f.length],2,.7,z,j==1,1)})),{z:ZH,f:()=>heroAt(x,0,0,{t:.4,fill:4,foods:f})}]);V=o;TB[i]=c}return TB[i]}
+function opts(){$("bSon").textContent="Son : "+(save.son?"oui":"non");$("bSon").setAttribute("aria-pressed",save.son);$("bTps").textContent="Temps doublé : "+(save.long?"oui":"non");$("bTps").setAttribute("aria-pressed",save.long)}
+$("bSon").onclick=()=>{save.son=!save.son;audio();mus=lvl;opts();store()};$("bTps").onclick=()=>{save.long=!save.long;opts();store()};
+/* Histoire de départ : texte à modifier ici */
+const HISTOIRE="<p>La famille Fourchette part en pique-nique au parc. Problème : elle a oublié tous les plats à la maison !</p><p><b>Elle compte sur toi.</b> Réponds aux questions, saute sur ton skate et rapporte-lui le plus d'aliments possible.</p>";
+function histoire(){mode="info";aim();panel("La famille Fourchette a besoin de toi !",'<canvas class="pn" width="960" height="400"></canvas>'+HISTOIRE,[["Choisir mon skateur",skateur]]);nappe()}
+function skateur(){mode="info";aim();const m={...MOI,...save.me};
+ const pal=(k,l)=>`<fieldset role="radiogroup" aria-label="${l}"><legend>${l}</legend>${LOOK[k].map((c,i)=>`<button role="radio" data-k="${k}" data-v="${i}" aria-label="${c[2]}" title="${c[2]}" style="background:${c[0]}"></button>`).join("")}</fieldset>`;
+ panel("Choisis ton skateur",`<div id="me"><canvas id="pv" width="440" height="520"></canvas><div><fieldset role="radiogroup" aria-label="Personnage"><legend>Personnage</legend><button class="w" role="radio" data-k="fille" data-v="1">Fille</button><button class="w" role="radio" data-k="fille" data-v="0">Garçon</button></fieldset>${pal("peau","Couleur de peau")}${pal("casque","Casque")}${pal("haut","Tee-shirt")}</div></div>`,[["C'est moi !",()=>{save.me=m;store();TB.length=0;audio();menu()}]]);
+ const bs=[...$("me").querySelectorAll("button")],maj=()=>{bs.forEach(b=>b.setAttribute("aria-checked",m[b.dataset.k]==b.dataset.v));apercu=m;peins()};bs.forEach(b=>b.onclick=()=>{m[b.dataset.k]=+b.dataset.v;maj()});maj()}
+let apercu=MOI;function peins(){const p=$("pv");if(!p)return;const c=p.getContext("2d"),g=c.createLinearGradient(0,0,0,520);g.addColorStop(0,"#7bcbef");g.addColorStop(.62,"#ebf7fb");g.addColorStop(.63,"#b4d865");g.addColorStop(1,"#8cc44e");c.fillStyle=g;c.fillRect(0,0,440,520);chene(c,64,350,1.5);chene(c,384,344,1.2);poly(c,[[190,328],[250,328],[400,520],[40,520]],"#edca95");c.fillStyle="#22183f44";c.beginPath();c.ellipse(220,462,110,18,0,0,TAU);c.fill();c.save();c.translate(220,464);c.scale(3.5,3.5);lino(c,{t:calm?0:time,me:apercu,fill:4,foods:MENU[5]});c.restore()}
+$("bMe").onclick=skateur;
+$("bPan").onclick=()=>{mode="info";aim();const n=save.done.slice(0,5).filter(Boolean).length;panel(n==5?"Le grand pique-nique est prêt !":"Mon panier",`<canvas class="pn" width="960" height="400"></canvas><p>${n==5?"La famille Fourchette peut passer à table. Merci !":`Tu as rapporté ${n} plat${n>1?"s":""} sur 5. Termine chaque niveau pour remplir la nappe.`}</p>`,[["Menu",menu]]);nappe()};
+function nappe(){const c=document.querySelector(".pn");c&&picnic(c.getContext("2d"),960,400,save.done)}
+
+/* ===== Quiz ===== */
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let Q=null;
+function start(i){lvl=i;mus=i;step=0;load();resetRun();if(i==5){Q={pts:0,ok:0,miss:[],list:[]};ready();return}
+ mode="quiz";aim();Q={list:mix(NIVEAUX[i].q).slice(0,REGLAGES.questions),n:0,pts:0,ok:0,miss:[],left:1,wait:false};ask();show("quiz")}
+function ask(){const q=Q.list[Q.n];Q.left=1;Q.wait=false;$("qn").textContent=`${NIVEAUX[lvl].titre} : question ${Q.n+1} sur ${Q.list.length}`;$("qs").innerHTML=Q.pts+" "+DROP;$("q").textContent=q[0];$("fb").classList.remove("on");
+ $("ans").replaceChildren(...mix([1,2,3]).map(k=>{const b=document.createElement("button");b.textContent=q[k];b.dataset.k=k;b.onclick=()=>answer(k);return b}))}
+function answer(k){if(Q.wait)return;Q.wait=true;const q=Q.list[Q.n],ok=k==1,g=ok?REGLAGES.bonneReponse+Math.ceil(Q.left*REGLAGES.bonusTempsMax):REGLAGES.mauvaiseReponse,b4=Q.pts;Q.pts=Math.max(0,Q.pts+g);
+ if(ok)Q.ok++;else Q.miss.push(q[4]);sfx(ok?"ok":"no");$("qs").innerHTML=Q.pts+" "+DROP;
+ for(const b of $("ans").children){b.disabled=true;if(b.dataset.k==1)b.classList.add("ok");else if(b.dataset.k==k)b.classList.add("no")}
+ const d=Q.pts-b4;$("fbt").innerHTML=`<b style="color:var(--${ok?"ok":"no"})">${ok?"Bravo":k?"Raté":"Temps écoulé"} : ${d>0?"+":""}${d} ${DROP}</b>`;$("fbt").append(q[4]);$("next").textContent=Q.n+1<Q.list.length?"Suivant":"Voir le bilan";$("fb").classList.add("on");$("next").focus({preventScroll:true});$("fb").scrollIntoView({block:"nearest"})}
+$("next").onclick=()=>{if(++Q.n<Q.list.length)ask();else ready()};
+function panel(t,html,acts){$("it").textContent=t;$("ib").innerHTML=html;$("ia").replaceChildren(...acts.map(([l,f],i)=>{const b=document.createElement("button");b.className=i?"alt":"go";b.textContent=l;b.onclick=f;return b}));show("info");$("info").scrollTop=0}
+function ready(){mode="info";aim();const sh=lvl==5||Q.ok>=REGLAGES.bouclierSi,cmd=touch?"Glisse le doigt à gauche ou à droite pour changer de couloir, vers le haut pour sauter, vers le bas pour te baisser.":"Flèches gauche et droite pour changer de couloir, flèche haut ou espace pour sauter, flèche bas pour te baisser.";
+ const h=(lvl<5?`<p><b>${Q.ok} bonnes réponses sur ${Q.list.length}, ${Q.pts} points gagnés.</b></p>`:"")+(Q.miss.length?`<p><b>À retenir</b></p><ul>${Q.miss.map(m=>`<li>${m}</li>`).join("")}</ul>`:"")+`<p>${sh?"Tu as un bouclier : il te protège d'un choc.":`Il faut ${REGLAGES.bouclierSi} bonnes réponses pour gagner un bouclier.`}</p><p>${cmd}</p>`;
+ panel(lvl==5?"La grande glisse":"À toi de glisser",h,[["En piste",()=>run(sh)],["Menu",menu]])}
+
+
+/* ===== Course ===== : distances en mètres */
+let P,obs,dps,fx,sp,dist,got,nextAt,shake,over,lastFree=0;
+function resetRun(){P={x:0,lane:0,y:0,vy:0,j:0,k:0,hold:false,dt:0,sh:false,safe:0,rot:0,ko:false,ln:0};obs=[];dps=[];fx=[];sp=5;dist=cam;got=0;nextAt=0;shake=0;over=0}
+let d0=0;
+function run(sh){audio();resetRun();P.sh=sh;mode="run";aim();d0=dist;sp=REGLAGES.vitesseDepart+lvl*.3;nextAt=dist+34;paused=false;$("bP").textContent="Pause";hud();show("run");if(document.activeElement)document.activeElement.blur()}
+function hud(){$("hs").innerHTML=(Q?Q.pts:0)+got+" "+DROP;$("hd").textContent=Math.floor(dist-d0)+" m"}
+const libre=()=>mode=="run"&&!paused&&!over;
+function side(s){if(!libre())return;const n=Math.max(-1,Math.min(1,P.lane+s));if(n!=P.lane){P.lane=n;sfx("jump")}}
+function jump(){if(!libre())return;if(P.j<2){P.vy=P.j?7.4:8.9;P.j++;P.dt=0;P.hold=false;sfx("jump");puff(P.x,P.y,5)}}
+function duck(h){if(!libre())return;P.hold=h;P.dt=.6;if(P.y>0)P.vy=Math.min(P.vy,-13)}
+function puff(x,y,n,col="#fff"){if(calm)return;const p=pj(x,y,ZH);for(let i=0;i<n;i++)fx.push({x:p[0],y:p[1],vx:(Math.random()-.5)*190,vy:-Math.random()*130,l:.45,r:3+Math.random()*5,c:col})}
+function rang(){const z=nextAt+52,run=dist-d0,f=MENU[lvl],R3=()=>Math.random()*3|0,item=(l,dz,y,g)=>dps.push({x:l*2,z:z+dz,y,g,n:f[Math.random()*f.length|0]});
+ let nb=run<150?1:Math.random()<.45?1:run>450&&Math.random()<.45?3:2;const L=mixA([-1,0,1]),kinds=[];let tall=0;
+ for(let i=0;i<nb;i++){let k=Math.random()<.42?"low":Math.random()<.5?"tall":"bird";if(k=="tall"&&++tall>2)k="low";kinds.push(k);obs.push({x:L[i]*2,z,k,n:k=="tall"?"T"+lvl:LOW[lvl][R3()]})}
+ const gap=sp*(1.02+Math.random()*.45),j=kinds.indexOf("low"),s=sp*.105;
+ if(j>=0&&(nb==3||Math.random()<.5)){for(let i=-2;i<=2;i++)item(L[j],i*s,[1.75,1.55,1.05][Math.abs(i)],i==0&&Math.random()<.35)}
+ else if(nb<3){const l=L[nb+(Math.random()*(3-nb)|0)];for(let i=0;i<5;i++)item(l,(i-2)*s*1.1,.65,i==4&&Math.random()<.16)}
+ nextAt+=gap}
+const mixA=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function step1(d){time+=d;const u=Math.min(1,d*6);V.HY+=(VT.HY-V.HY)*u;V.camH+=(VT.camH-V.camH)*u;V.bend=calm?0:.0055*Math.sin(dist*.011)*Math.min(1,.4+Math.abs(Math.sin(dist*.004)));
+ if(paused&&mode=="run")return;
+ if(mode!="run"){dist+=sp*d;cam=dist;V.cx*=.9;return}
+ if(over){over+=d;sp*=Math.pow(.01,d);dist+=sp*d*.3;P.vy-=26*d;P.y=Math.max(0,P.y+P.vy*d);P.rot=Math.min(1.45,P.rot+d*4.5);shake=Math.max(0,shake-d*30);part(d);if(over>1.3)finish();return}
+ sp=Math.min(REGLAGES.vitesseMax,sp+REGLAGES.acceleration*d);dist+=sp*d;cam=dist;while(nextAt<dist+4)rang();
+ const dx=P.lane*2-P.x,mv=Math.sign(dx)*Math.min(Math.abs(dx),15*d);P.x+=mv;P.ln+=((mv?Math.sign(mv):0)-P.ln)*Math.min(1,d*14);V.cx+=(P.x*.62-V.cx)*Math.min(1,d*9);
+ P.vy-=26*d;P.y+=P.vy*d;if(P.y<=0){if(P.vy<-5)puff(P.x,0,5,SOL[lvl][4]);P.y=0;P.vy=0;P.j=0}P.dt=Math.max(0,P.dt-d);P.k+=((P.dt>0||P.hold?1:0)-P.k)*Math.min(1,d*22);P.safe=Math.max(0,P.safe-d);
+ const top=P.y+(P.k>.45?.95:1.6);
+ for(const o of obs){const z=o.z-dist;if(o.hit||z>.45||z<-.45||Math.abs(o.x-P.x)>1.05)continue;if(o.k=="low"?P.y<.7:o.k=="bird"?top>1.12&&P.y<2:true){o.hit=1;shake=calm?0:11;if(P.sh){P.sh=false;P.safe=1.4;sfx("sh")}else if(!P.safe){over=.001;P.ko=true;P.vy=5;sfx("hit");puff(P.x,.9,16);return}}}
+ for(const q of dps){const z=q.z-dist;if(Math.abs(z)<.6&&Math.abs(q.x-P.x)<1&&q.y>P.y-.5&&q.y<top+.45){q.t=1;const v=q.g?5:1;got+=v;sfx(q.g?"gold":"drop");const p=pj(q.x,q.y+.5,ZH);fx.push({x:p[0],y:p[1],vx:0,vy:-90,l:.6,txt:"+"+v})}}
+ obs=obs.filter(o=>o.z-dist>-3.2);dps=dps.filter(q=>!q.t&&q.z-dist>-3);shake=Math.max(0,shake-d*30);part(d);hud()}
+function part(d){for(const p of fx){p.x+=p.vx*d;p.y+=p.vy*d;if(!p.txt)p.vy+=300*d;p.l-=d}fx=fx.filter(p=>p.l>0)}
+function finish(){mode="info";aim();const m=Math.floor(dist-d0),tot=Q.pts+got,rec=tot>save.best[lvl]||!save.done[lvl],was=all();save.done[lvl]=1;save.best[lvl]=Math.max(save.best[lvl],tot);store();const now=all()&&!was;
+ const h=`<canvas class="pn" width="960" height="400"></canvas><div class="sum">${lvl<5?`<div><span>Quiz</span><span>${Q.pts} ${DROP}</span></div>`:""}<div><span>Course, ${m} m</span><span>${got} ${DROP}</span></div><div><span>${rec?"Nouveau record":"Score du niveau"}</span><span>${tot} ${DROP}</span></div></div>`+(now?"<p><b>La famille Fourchette peut passer à table. Le niveau bonus est ouvert !</b></p>":"");
+ const L=lvl;resetRun();panel(now?"Le grand pique-nique est prêt !":rec?"Bien joué !":"Bien glissé !",h,[["Menu",menu],[L==5?"Rejouer":"Rejouer le niveau",()=>start(L)]]);nappe()}
+function pause(v){if(mode!="run"||over)return;paused=v;$("bP").textContent=v?"Reprendre":"Pause"}
+$("bP").onclick=e=>{pause(!paused);e.currentTarget.blur()};
+document.addEventListener("visibilitychange",()=>document.hidden&&pause(true));
+
+/* Commandes */
+const KEY={ArrowLeft:"l",q:"l",a:"l",ArrowRight:"r",d:"r",ArrowUp:"u",z:"u",w:"u"," ":"u",ArrowDown:"d",s:"d"},key=e=>KEY[e.key.length==1?e.key.toLowerCase():e.key];
+const act=(a,h)=>({l:()=>side(-1),r:()=>side(1),u:jump,d:()=>duck(!!h)})[a]();
+addEventListener("keydown",e=>{if(mode=="quiz"&&Q&&!Q.wait&&["1","2","3"].includes(e.key)){const b=$("ans").children[e.key-1];b&&b.click();return}
+ if(mode!="run")return;if(e.key=="p"||e.key=="Escape"){if(!e.repeat)pause(!paused);return}const k=key(e);if(!k)return;e.preventDefault();if(e.repeat)return;paused?pause(false):act(k,true)});
+addEventListener("keyup",e=>{if(mode!="run")return;const k=key(e);if(k)e.preventDefault();if(k=="d")P.hold=false});
+let F0=null;cv.addEventListener("pointerdown",e=>{audio();if(mode!="run")return;if(paused){pause(false);return}if(e.pointerType!="mouse")touch=true;F0={id:e.pointerId,x:e.clientX,y:e.clientY,n:0}});
+addEventListener("pointermove",e=>{if(!F0||F0.id!=e.pointerId)return;const x=e.clientX-F0.x,y=e.clientY-F0.y;if(Math.max(Math.abs(x),Math.abs(y))<26)return;const a=Math.abs(x)>Math.abs(y)?(x<0?"l":"r"):y<0?"u":"d";if(a!=F0.n)act(a);F0={id:F0.id,x:e.clientX,y:e.clientY,n:a}});
+addEventListener("pointerup",e=>{if(F0&&F0.id==e.pointerId&&!F0.n)jump();F0=null});addEventListener("pointercancel",()=>F0=null);cv.addEventListener("contextmenu",e=>e.preventDefault());
+
+/* Dessin */
+function draw(){const c=cx,t=TH[lvl];c.setTransform(K,0,0,K,0,0);if(shake>0)c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ const li=[],zc=Math.sqrt(V.camH/CV);
+ for(const o of obs){const z=o.z-dist+ZH;if(z<1.9||z>zc)continue;li.push({z,f:()=>{if(o.k=="bird"){ombre(c,o.x,z,.5,.2);const p=pj(o.x,1.6+Math.sin(time*5+o.z)*.06,z),s=p[2]*.0185;c.save();c.translate(p[0],p[1]);c.scale(s,s);oiseau(c,time+o.z,t.fx=="etoiles");c.restore()}else{ombre(c,o.x,z,.95);put(c,o.n,lvl,o.x,0,z)}}})}
+ for(const q of dps){const z=q.z-dist+ZH;if(z<2||z>zc)continue;li.push({z,f:()=>foodAt(c,q.n,q.x,q.y+Math.sin(time*4+q.z)*.05,z,q.g,time)})}
+ const vu=mode!="menu"||W>H&&innerHeight>560;if(vu&&!(P.safe&&Math.floor(time*14)%2))li.push({z:ZH,f:()=>heroAt(c,P.x,P.y,{t:time,k:P.k,air:P.y>.1?1:0,lean:P.ln,ko:P.ko,rot:P.rot,shield:P.sh,fill:mode=="run"?got/8:4,foods:MENU[lvl]})});
+ monde(c,lvl,LY,dist,time,li);
+ if((t.fx=="neige"||t.fx=="pollen")&&!calm){c.fillStyle=t.fx=="neige"?"#fff":"#fff6b8";c.globalAlpha=.85;for(let i=0;i<30;i++){const a=i*2.399,r=((i*.137+time*.22)%1);c.beginPath();c.arc(W/2+Math.cos(a)*r*W*.62,V.HY+Math.sin(a)*r*H*.7,.8+r*3.4,0,TAU);c.fill()}c.globalAlpha=1}
+ for(const p of fx){c.globalAlpha=Math.min(1,p.l*2.2);if(p.txt){c.font='28px "Lilita One",sans-serif';c.textAlign="center";c.lineWidth=6;c.strokeStyle="#22183f";c.lineJoin="round";c.strokeText(p.txt,p.x,p.y);c.fillStyle="#fff";c.fillText(p.txt,p.x,p.y)}else blob(c,p.x,p.y,p.r,p.c)}c.globalAlpha=1;
+ if(paused){c.fillStyle="#22183f99";c.fillRect(0,0,W,H);c.fillStyle="#fff";c.font='56px "Lilita One",sans-serif';c.textAlign="center";c.fillText("Pause",W/2,H*.45)}}
+function loop(n){const d=Math.min(.033,(n-last)/1000||0);last=n;
+ if(mode=="quiz"&&Q&&!Q.wait&&!document.hidden){Q.left-=d/(REGLAGES.secondes*(save.long?2:1));$("bar").firstElementChild.style.transform=`scaleX(${Math.max(0,Q.left)})`;if(Q.left<=0){Q.left=0;answer(0)}}
+ if(!(calm&&mode!="run"))step1(d);draw();if(mode=="info"&&!calm)peins();requestAnimationFrame(loop)}
+addEventListener("resize",size);resetRun();size();opts();menu();if(!save.me)histoire();requestAnimationFrame(loop);
+</script><script>/* Jeu hors connexion */
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body></html>
