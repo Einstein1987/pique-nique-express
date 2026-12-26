@@ -419,7 +419,7 @@ function answer(k){if(Q.wait)return;Q.wait=true;const q=Q.list[Q.n],ok=k==1,g=ok
  const d=Q.pts-b4;$("fbt").innerHTML=`<b style="color:var(--${ok?"ok":"no"})">${ok?"Bravo":k?"Raté":"Temps écoulé"} : ${d>0?"+":""}${d} ${DROP}</b>`;$("fbt").append(q[4]);$("next").textContent=Q.n+1<Q.list.length?"Suivant":"Voir le bilan";$("fb").classList.add("on");$("next").focus({preventScroll:true});$("fb").scrollIntoView({block:"nearest"})}
 $("next").onclick=()=>{if(++Q.n<Q.list.length)ask();else ready()};
 function panel(t,html,acts){$("it").textContent=t;$("ib").innerHTML=html;$("ia").replaceChildren(...acts.map(([l,f],i)=>{const b=document.createElement("button");b.className=i?"alt":"go";b.textContent=l;b.onclick=f;return b}));show("info");$("info").scrollTop=0}
-function ready(){mode="info";aim();const sh=lvl==5||Q.ok>=REGLAGES.bouclierSi,cmd=touch?"Glisse le doigt à gauche ou à droite pour changer de couloir, vers le haut pour sauter, vers le bas pour te baisser.":"Flèches gauche et droite pour changer de couloir, flèche haut ou espace pour sauter, flèche bas pour te baisser.";
+function ready(){mode="info";aim();const sh=lvl==5||Q.ok>=REGLAGES.bouclierSi,cmd=touch?"Garde le doigt sur l'écran : ton skateur le suit à gauche et à droite. Fais un geste vif vers le haut pour sauter, vers le bas pour te baisser.":"Flèches gauche et droite : garde la touche appuyée pour glisser, ou appuie un petit coup pour changer de couloir. Flèche haut ou espace pour sauter, flèche bas pour te baisser.";
  const h=(lvl<5?`<p><b>${Q.ok} bonnes réponses sur ${Q.list.length}, ${Q.pts} points gagnés.</b></p>`:"")+(Q.miss.length?`<p><b>À retenir</b></p><ul>${Q.miss.map(m=>`<li>${m}</li>`).join("")}</ul>`:"")+`<p>${sh?"Tu as un bouclier : il te protège d'un choc.":`Il faut ${REGLAGES.bouclierSi} bonnes réponses pour gagner un bouclier.`}</p><p>${cmd}</p>`;
  panel(lvl==5?"La grande glisse":"À toi de glisser",h,[["En piste",()=>run(sh)],["Menu",menu]])}
 
@@ -448,7 +448,7 @@ function step1(d){time+=d;const u=Math.min(1,d*6);V.HY+=(VT.HY-V.HY)*u;V.camH+=(
  if(mode!="run"){dist+=sp*d;cam=dist;V.cx*=.9;return}
  if(over){over+=d;sp*=Math.pow(.01,d);dist+=sp*d*.3;P.vy-=26*d;P.y=Math.max(0,P.y+P.vy*d);P.rot=Math.min(1.45,P.rot+d*4.5);shake=Math.max(0,shake-d*30);part(d);if(over>1.3)finish();return}
  sp=Math.min(REGLAGES.vitesseMax,sp+REGLAGES.acceleration*d);dist+=sp*d;cam=dist;while(nextAt<dist+4)rang();
- const dx=P.lane*2-P.x,mv=Math.sign(dx)*Math.min(Math.abs(dx),15*d);P.x+=mv;P.ln+=((mv?Math.sign(mv):0)-P.ln)*Math.min(1,d*14);V.cx+=(P.x*.62-V.cx)*Math.min(1,d*9);
+ let mv;if(P.kd){P.kt+=d;P.kv=(P.kv||0)+(P.kd*VITESSE_CLAVIER-(P.kv||0))*(1-Math.exp(-d*20));const nx=borne(P.x+P.kv*d);mv=nx-P.x;P.lane=Math.round(nx/2)}else{P.kv=0;mv=((P.drag?P.tx:P.lane*2)-P.x)*(1-Math.exp(-d*(P.drag?24:13)))}P.x+=mv;P.ln+=(Math.max(-1,Math.min(1,mv/d/9))-P.ln)*Math.min(1,d*12);V.cx+=(P.x*.62-V.cx)*Math.min(1,d*9);
  P.vy-=26*d;P.y+=P.vy*d;if(P.y<=0){if(P.vy<-5)puff(P.x,0,5,SOL[lvl][4]);P.y=0;P.vy=0;P.j=0}P.dt=Math.max(0,P.dt-d);P.k+=((P.dt>0||P.hold?1:0)-P.k)*Math.min(1,d*22);P.safe=Math.max(0,P.safe-d);
  const top=P.y+(P.k>.45?.95:1.6);
  for(const o of obs){const z=o.z-dist;if(o.hit||z>.45||z<-.45||Math.abs(o.x-P.x)>1.05)continue;if(o.k=="low"?P.y<.7:o.k=="bird"?top>1.12&&P.y<2:true){o.hit=1;shake=calm?0:11;if(P.sh){P.sh=false;P.safe=1.4;sfx("sh")}else if(!P.safe){over=.001;P.ko=true;P.vy=5;sfx("hit");puff(P.x,.9,16);return}}}
@@ -463,14 +463,37 @@ $("bP").onclick=e=>{pause(!paused);e.currentTarget.blur()};
 document.addEventListener("visibilitychange",()=>document.hidden&&pause(true));
 
 /* Commandes */
+/* Clavier : touche maintenue = le skateur glisse en continu ; petit appui = il change de file. */
+const VITESSE_CLAVIER=9.5,TK=[]; // mètres par seconde
+function cote(){const v=TK[TK.length-1]||0;if(v==(P.kd||0))return;
+ if(P.kd&&libre()){const b=P.kd;if(P.kt<.15){P.lane=P.k0;side(b)}else P.lane=Math.max(-1,Math.min(1,Math.round((P.x+b*.45)/2)))}
+ P.kd=libre()?v:0;P.kt=0;P.k0=P.lane}
+addEventListener("blur",()=>{TK.length=0;P.hold=false;cote()});
 const KEY={ArrowLeft:"l",q:"l",a:"l",ArrowRight:"r",d:"r",ArrowUp:"u",z:"u",w:"u"," ":"u",ArrowDown:"d",s:"d"},key=e=>KEY[e.key.length==1?e.key.toLowerCase():e.key];
 const act=(a,h)=>({l:()=>side(-1),r:()=>side(1),u:jump,d:()=>duck(!!h)})[a]();
 addEventListener("keydown",e=>{if(mode=="quiz"&&Q&&!Q.wait&&["1","2","3"].includes(e.key)){const b=$("ans").children[e.key-1];b&&b.click();return}
- if(mode!="run")return;if(e.key=="p"||e.key=="Escape"){if(!e.repeat)pause(!paused);return}const k=key(e);if(!k)return;e.preventDefault();if(e.repeat)return;paused?pause(false):act(k,true)});
-addEventListener("keyup",e=>{if(mode!="run")return;const k=key(e);if(k)e.preventDefault();if(k=="d")P.hold=false});
-let F0=null;cv.addEventListener("pointerdown",e=>{audio();if(mode!="run")return;if(paused){pause(false);return}if(e.pointerType!="mouse")touch=true;F0={id:e.pointerId,x:e.clientX,y:e.clientY,n:0}});
-addEventListener("pointermove",e=>{if(!F0||F0.id!=e.pointerId)return;const x=e.clientX-F0.x,y=e.clientY-F0.y;if(Math.max(Math.abs(x),Math.abs(y))<26)return;const a=Math.abs(x)>Math.abs(y)?(x<0?"l":"r"):y<0?"u":"d";if(a!=F0.n)act(a);F0={id:F0.id,x:e.clientX,y:e.clientY,n:a}});
-addEventListener("pointerup",e=>{if(F0&&F0.id==e.pointerId&&!F0.n)jump();F0=null});addEventListener("pointercancel",()=>F0=null);cv.addEventListener("contextmenu",e=>e.preventDefault());
+ if(mode!="run")return;if(e.key=="p"||e.key=="Escape"){if(!e.repeat)pause(!paused);return}const k=key(e);if(!k)return;e.preventDefault();if(e.repeat)return;if(paused){pause(false);return}if(k=="l"||k=="r"){const v=k=="l"?-1:1;if(!TK.includes(v))TK.push(v);cote()}else act(k,true)});
+addEventListener("keyup",e=>{const k=key(e);if(k=="l"||k=="r"){const i=TK.indexOf(k=="l"?-1:1);if(i>=0)TK.splice(i,1);if(mode=="run")cote()}if(mode!="run")return;if(k)e.preventDefault();if(k=="d")P.hold=false});
+/* Au doigt : le skateur suit le doigt de gauche à droite ; un geste vif vers le haut ou le bas fait sauter ou se baisser. */
+const SENSIBILITE=1.6; // plus grand = le skateur va plus loin pour un même geste
+let F0=null;
+const borne=x=>Math.max(-2.25,Math.min(2.25,x));
+cv.addEventListener("pointerdown",e=>{audio();if(mode!="run")return;if(paused){pause(false);return}if(e.pointerType!="mouse")touch=true;
+ if(F0&&F0.p==P){jump();return} // deuxième doigt : sauter
+ try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ F0={id:e.pointerId,p:P,x:e.clientX,y:e.clientY,base:P.x,t0:e.timeStamp,ax:e.clientX,ay:e.clientY,at:e.timeStamp,moved:false,lock:0,x0:e.clientX,b0:P.x}});
+addEventListener("pointermove",e=>{const f=F0;if(!f||f.id!=e.pointerId||f.p!=P||!libre())return;
+ const x=e.clientX,y=e.clientY,dx=x-f.x;
+ if(!P.drag&&Math.abs(dx)>7){P.drag=true;f.moved=true;f.x=x;f.base=P.x}
+ if(P.drag){const m=(x-f.x)*W/innerWidth*ZH/V.F*SENSIBILITE,v=f.base+m;P.tx=borne(v);if(v!=P.tx){f.base=P.tx;f.x=x}P.lane=Math.round(P.tx/2)}
+ const vx=x-f.ax,vy=y-f.ay;
+ if(f.lock&&vy*f.lock<-6)f.lock=0;
+ if(!f.lock&&Math.abs(vy)>28&&Math.abs(vy)>Math.abs(vx)*1.2){f.moved=true;f.lock=Math.sign(vy);vy<0?jump():duck(false);f.ax=x;f.ay=y;f.at=e.timeStamp}
+ else if(e.timeStamp-f.at>140){if(Math.abs(vy)<8)f.lock=0;f.ax=x;f.ay=y;f.at=e.timeStamp}});
+function lacher(e,annule){const f=F0;if(!f||f.id!=e.pointerId)return;F0=null;if(f.p!=P)return;
+ if(P.drag){P.drag=false;const dx=e.clientX-f.x0,l0=Math.round(f.b0/2);if(!annule&&e.timeStamp-f.t0<260&&Math.abs(dx)>22&&!f.lock&&P.lane==l0)P.lane=Math.max(-1,Math.min(1,l0+Math.sign(dx)))}
+ else if(!annule&&!f.moved)jump()}
+addEventListener("pointerup",e=>lacher(e,false));addEventListener("pointercancel",e=>lacher(e,true));cv.addEventListener("contextmenu",e=>e.preventDefault());
 
 /* Dessin */
 function draw(){const c=cx,t=TH[lvl];c.setTransform(K,0,0,K,0,0);if(shake>0)c.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
