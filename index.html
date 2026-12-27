@@ -90,7 +90,7 @@ button:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
 #me button[aria-checked=true]{box-shadow:0 0 0 4px var(--ink)}
 @media(max-width:560px){#me{grid-template-columns:minmax(0,1fr);gap:10px}#pv{width:150px;margin:auto}}
 .cl{max-height:40vh;overflow-y:auto;list-style:none;margin:10px 0 0!important;padding:0!important}.cl li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:8px;padding:9px 14px;margin:0 0 5px!important;border-radius:12px;background:var(--soft);font-weight:700}
-.cl li.moi{background:var(--ink);color:#fff}.ps{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:16px;padding:12px 16px}.ps b{display:block;font-size:20px}
+.cl li.moi{background:var(--ink);color:#fff}.ps{display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--soft);border-radius:16px;padding:12px 16px}.ps b{display:block;font-size:20px}
 .ps button,.lien{background:#fff;border-radius:12px;padding:8px 14px;font-size:15px}.lien{background:none;text-decoration:underline;padding:8px 0}
 #clE:empty{display:none}button[disabled]{opacity:.6;cursor:default}#ans button[disabled]{opacity:1}
 .pn{width:100%;border-radius:18px;margin-bottom:4px}
@@ -121,7 +121,7 @@ const NIVEAUX=[
 ["À quoi sert la filtration ?","À séparer les particules solides d'un liquide","À séparer deux liquides bien mélangés","À transformer un liquide en gaz","Le filtre retient les particules solides et laisse passer le liquide."],
 ["Comment appelle-t-on le liquide obtenu après filtration ?","Le filtrat","Le filtre","Le distillat","Le liquide obtenu après filtration s'appelle le filtrat."],
 ["Quelle est la propriété du filtrat ?","C'est un mélange homogène","C'est un mélange hétérogène","C'est toujours de l'eau pure","Le filtrat est homogène : il ne contient plus de particules solides."],
-["Dans quel ordre réalise-t-on ces deux étapes sur une eau boueuse ?","La décantation, puis la filtration","La filtration, puis la décantation","La filtration, puis une autre filtration","On laisse d'abord décanter, puis on filtre."],
+["Dans quel ordre traite-t-on une eau boueuse ?","La décantation, puis la filtration","La filtration, puis la décantation","La filtration, puis une autre filtration","On laisse d'abord décanter, puis on filtre."],
 ["L'eau boueuse est un mélange…","hétérogène","homogène","impossible à séparer","On voit la terre dans l'eau : le mélange est hétérogène."],
 ["L'eau mélangée à du sirop de menthe est un mélange…","homogène","hétérogène","à filtrer pour récupérer le sirop","On ne distingue plus l'eau du sirop : le mélange est homogène."],
 ["Que contient encore l'eau boueuse juste après la décantation ?","De fines particules solides","Uniquement de l'eau pure","Tous les gros cailloux en suspension","La décantation enlève les éléments les plus lourds. La filtration retire les autres."]]},
@@ -144,13 +144,13 @@ const NIVEAUX=[
 ["Comment appelle-t-on le passage de l'état liquide à l'état gazeux ?","La vaporisation","La liquéfaction","La fusion","Liquide vers gaz : c'est la vaporisation."],
 ["Comment appelle-t-on le passage de l'état gazeux à l'état liquide ?","La liquéfaction","La vaporisation","La solidification","Gaz vers liquide : c'est la liquéfaction."],
 ["À quelle température se trouve le palier de vaporisation de l'eau ?","100 °C","0 °C","50 °C","Le palier de vaporisation de l'eau est à 100 °C."],
-["Pendant ce changement d'état, la température de l'eau pure…","reste constante","augmente","diminue","Pendant le changement d'état, la température est constante."],
+["Pendant la vaporisation à 100 °C, la température de l'eau pure…","reste constante","augmente","diminue","Pendant la vaporisation, la température de l'eau pure reste constante : 100 °C."],
 ["Pendant le palier à 100 °C, on observe…","du liquide et de la vapeur ensemble","seulement du liquide","de la glace et de la vapeur ensemble","Pendant le palier, le liquide et la vapeur coexistent."],
 ["À quoi sert la distillation ?","À séparer certains constituants d'un mélange homogène","À séparer les gros cailloux d'un mélange hétérogène","À mesurer le volume d'un mélange homogène","La distillation sépare des constituants d'un mélange homogène."],
 ["Que se passe-t-il dans le ballon pendant une distillation ?","L'eau bout et se transforme en vapeur","La vapeur refroidit et devient liquide","L'eau gèle et se transforme en glace","Dans le ballon, on chauffe : c'est la vaporisation."],
 ["Que se passe-t-il dans le réfrigérant pendant une distillation ?","La vapeur refroidit et redevient liquide","L'eau bout et se transforme en vapeur","Les particules solides sont filtrées","Dans le réfrigérant, on refroidit : c'est la liquéfaction."],
-["Quel changement d'état a lieu dans le ballon ?","La vaporisation","La liquéfaction","La solidification","Dans le ballon, le liquide devient gaz : vaporisation."],
-["Quel changement d'état a lieu dans le réfrigérant ?","La liquéfaction","La vaporisation","La fusion","Dans le réfrigérant, le gaz devient liquide : liquéfaction."],
+["Pendant une distillation, quel changement d'état a lieu dans le ballon ?","La vaporisation","La liquéfaction","La solidification","Dans le ballon, le liquide devient gaz : vaporisation."],
+["Pendant une distillation, quel changement d'état a lieu dans le réfrigérant ?","La liquéfaction","La vaporisation","La fusion","Dans le réfrigérant, le gaz devient liquide : liquéfaction."],
 ["Que montre la courbe quand l'eau pure change d'état ?","Un palier de température","Une montée rapide de température","Une chute de température","La courbe présente un palier : une ligne horizontale."]]},
 {titre:"Les desserts",sous:"Masse, volume et gaz dissous",q:[
 ["Qu'est-ce que la masse d'un objet ?","La quantité de matière qu'il contient","L'espace qu'il occupe","La place qu'il prend dans un sac","La masse correspond à la quantité de matière."],
