@@ -1,4 +1,4 @@
-# Pique-nique Express : Quiz and skate
+# Pique-nique Express : Quiz & Skate
 
 Jeu de révision de physique-chimie pour la 5e : un quiz, puis une course à skate en 3 couloirs.
 
