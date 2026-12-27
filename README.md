@@ -9,6 +9,7 @@ Tout est dans `index.html` :
 - **Questions** : tableau `NIVEAUX`, en haut du script. Une ligne = question, bonne réponse, deux mauvaises réponses, phrase à retenir.
 - **Barème, chrono et vitesse** : `REGLAGES`, juste en dessous.
 - **Histoire de départ** : `HISTOIRE`.
+- **Classement partagé** : `CLASSEMENT_URL`, adresse du script Google. Vide = classement masqué.
 
 ## Autres fichiers
 
