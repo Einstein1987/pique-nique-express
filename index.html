@@ -89,7 +89,8 @@ button:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
 #me fieldset .w{width:auto;border-radius:14px;padding:6px 18px;background:var(--soft)}
 #me button[aria-checked=true]{box-shadow:0 0 0 4px var(--ink)}
 @media(max-width:560px){#me{grid-template-columns:minmax(0,1fr);gap:10px}#pv{width:150px;margin:auto}}
-.cl{max-height:40vh;overflow-y:auto;list-style:none;margin:10px 0 0!important;padding:0!important}.cl li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:8px;padding:9px 14px;margin:0 0 5px!important;border-radius:12px;background:var(--soft);font-weight:700}
+.cl{max-height:40vh;overflow-y:auto;list-style:none;margin:10px 0 0!important;padding:0!important}.cl li{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:8px;padding:9px 14px;margin:0 0 5px!important;border-radius:12px;background:var(--soft);font-weight:700}
+.cl{position:relative}.cl li.trou{display:block;background:none;text-align:center;padding:0}
 .cl li.moi{background:var(--ink);color:#fff}.ps{display:flex;flex-direction:column;gap:10px;align-items:flex-start;background:var(--soft);border-radius:16px;padding:12px 16px}.ps b{display:block;font-size:20px}
 .ps button,.lien{background:#fff;border-radius:12px;padding:8px 14px;font-size:15px}.lien{background:none;text-decoration:underline;padding:8px 0}
 #clE:empty{display:none}button[disabled]{opacity:.6;cursor:default}#ans button[disabled]{opacity:1}
@@ -428,11 +429,13 @@ function classement(){mode="info";aim();joueur();
  $("clN").onclick=()=>{if(clOcc)return;save.ps=tirage();store();clMaj()};$("clD").onclick=()=>clAct("effacer");clMaj();clAct("top")}
 function clMaj(){const b=$("ia").firstElementChild;if(!$("clP"))return;$("clP").textContent=nomJoueur();$("clT").textContent="Ton score total : "+total()+" points. Seuls ton pseudo et tes scores seront envoyés.";
  const deja=save.env===empreinte();b.disabled=clOcc||!total()||deja;b.textContent=clOcc=="score"?"Envoi en cours…":!total()?"Joue d'abord un niveau":deja?"Score envoyé":"Envoyer mon score";$("clN").disabled=!!clOcc;$("clD").disabled=!!clOcc;$("clD").hidden=!save.env}
+function clLigne(x){const li=document.createElement("li");if(!x){li.className="trou";li.textContent="…";return li}if(x.moi)li.className="moi";li.append(...[x.rang,x.pseudo,x.total].map(v=>{const s=document.createElement("span");s.textContent=v;return s}));return li}
 async function clAct(a){if(clOcc)return;clOcc=a;clMaj();const e=t=>{if($("clE"))$("clE").textContent=t};e(a=="score"?"Envoi en cours… Cela peut prendre quelques secondes.":a=="top"?"Chargement du classement…":"Suppression en cours…");const emp=empreinte();
  try{const r=await appel(a=="score"?{action:a,id:save.uid,pseudo:save.ps,scores:save.best}:a=="effacer"?{action:a,id:save.uid}:{action:a,id:save.env?save.uid:""});
   if(a=="score")save.env=emp;if(a=="effacer"){delete save.env;delete save.uid;joueur()}store();
   e(a=="effacer"?"Ton score est supprimé du classement.":r.rang?"Tu es "+r.rang+(r.rang==1?"er":"e")+" sur "+r.joueurs+" joueur"+(r.joueurs>1?"s":"")+".":r.joueurs?"":"Aucun score pour l'instant. Sois le premier !");
-  if($("clL"))$("clL").replaceChildren(...r.top.map((x,i)=>{const li=document.createElement("li");if(x.moi)li.className="moi";li.append(...[i+1,x.pseudo,x.total].map(v=>{const s=document.createElement("span");s.textContent=v;return s}));return li}))}
+  // Les 10 premiers, puis « … », puis sa ligne avec les 2 joueurs avant et après
+  const L=$("clL"),au=r.autour||[],top=r.top.map((x,i)=>({rang:i+1,...x}));if(L){L.replaceChildren(...top.map(clLigne),...(au.length&&au[0].rang>top.length+1?[clLigne()]:[]),...au.map(clLigne));const m=L.querySelector(".moi");L.scrollTop=m?m.offsetTop-L.clientHeight/2+m.offsetHeight/2:0}}
  catch(x){e(a=="top"?"Classement indisponible pour le moment. Vérifie ta connexion.":x.message=="occupe"?"Beaucoup de joueurs envoient leur score. Réessaie dans un instant.":a=="score"?"Envoi impossible pour le moment. Ton score reste enregistré sur cet appareil : réessaie plus tard.":"Suppression impossible pour le moment. Réessaie plus tard.")}
  clOcc=false;clMaj()}
 $("bCl").hidden=!CLASSEMENT_URL;$("bCl").onclick=classement;
